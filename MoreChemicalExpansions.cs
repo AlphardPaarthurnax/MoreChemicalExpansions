@@ -18,7 +18,7 @@ namespace MoreChemicalExpansions
         
         private void OnModAssetsLoaded(LoadedMod mod) {
             if (!ReferenceEquals(mod.Instance, this)) return;
-
+            
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
             ChemLiquid.RegisterAllLiquidBit();
             ChemRecipe.RegisterVanillaRecipes();

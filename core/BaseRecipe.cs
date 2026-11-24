@@ -12,7 +12,7 @@ namespace MoreChemicalExpansions.core
         public int[] changeBits { get; private set; }
         private readonly string[] requiredLiquidIds;
         private readonly string[] affectedLiquidIds;
-        private Action<GameItem> process;
+        public readonly Action<GameItem> process;
         public BaseRecipe(int priority,  string[] requiredLiquidIds, string[] affectedLiquidIds, Action<GameItem> process)
         {
             this.priority = priority;

@@ -37,23 +37,28 @@ namespace MoreChemicalExpansions.core
         public static int GetIndexByCurrentPart(string currentPart) {
             return currentPart != null && bitByCurrentPart.TryGetValue(currentPart, out int bit) ? bit : -1;
         }
+        public static Liquid GetLiquidById(int liquidId) {
+            return liquids[liquidId];
+        }
         /**
          * 获取容器BitArray
          */
-        public static void GetContainerBit(GameItem container, BitArray mask) {
-            if (mask == null) return;
+        public static bool GetContainerBit(GameItem container, BitArray mask) {
             mask.Length = liquids.Count;
             mask.SetAll(false);
 
-            if (container?.modifiedState?.dict == null) return;
+            if (container?.modifiedState?.dict == null) return false;
 
+            bool hasLiquid = false;
             foreach (KeyValuePair<string, TagState> liquid in container.modifiedState.dict)
             {
                 if (liquid.Value.GetInt() > 0 && bitByCurrentPart.TryGetValue(liquid.Key, out int index))
                 {
                     mask[index] = true;
+                    hasLiquid = true;
                 }
             }
+            return hasLiquid;
         }
         public static void RegisterAllLiquidBit() {
             if (registerLocked) return;

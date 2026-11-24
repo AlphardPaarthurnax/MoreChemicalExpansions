@@ -5,7 +5,7 @@ namespace MoreChemicalExpansions.core
 {
     public static class ChemRecipe
     {
-        private static readonly List<BaseRecipe> recipes = new List<BaseRecipe>();
+        public static readonly List<BaseRecipe> recipes = new List<BaseRecipe>();
 
         public static void Register(BaseRecipe recipe)
         {
@@ -25,7 +25,7 @@ namespace MoreChemicalExpansions.core
             new[] { "coffee_mush", "caffeine", "plant_matter" },
             container =>
             {
-                if (container.GetTagReadonly("CONTAINER_TEMP_TAG").GetDouble() < 50.0) return;
+                if (container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble() < 50.0) return;
                     
                 int coffee_mush = container.modifiedState.dict[Liquid.GetCurrentPartFromId("coffee_mush")].GetInt();
                 int alcohol = container.modifiedState.dict[Liquid.GetCurrentPartFromId("alcohol")].GetInt();
@@ -38,9 +38,9 @@ namespace MoreChemicalExpansions.core
                 int plantMatterAmount = mushToProcess - extractAmount;
                     
                 container.ModifyTag(Liquid.GetCurrentPartFromId("coffee_mush"), state => state.Enable().SetInt(coffee_mush - mushToProcess), true);
-                int currentExtract = container.GetTagReadonly(Liquid.GetCurrentPartFromId("caffeine")).GetInt();
+                int currentExtract = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("caffeine")).GetInt();
                 container.ModifyTag(Liquid.GetCurrentPartFromId("caffeine"), state => state.Enable().SetInt(currentExtract + extractAmount), true);
-                int currentPlantMatter = container.GetTagReadonly(Liquid.GetCurrentPartFromId("plant_matter")).GetInt();
+                int currentPlantMatter = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("plant_matter")).GetInt();
                 container.ModifyTag(Liquid.GetCurrentPartFromId("plant_matter"), state => state.Enable().SetInt(currentPlantMatter + plantMatterAmount), true);
             });
 
