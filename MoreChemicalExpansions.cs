@@ -1,4 +1,4 @@
-using MoreChemicalExpansions.core;
+using MoreChemicalExpansions.chem;
 
 namespace MoreChemicalExpansions
 {

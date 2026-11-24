@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using HarmonyLib;
 
-namespace MoreChemicalExpansions.core
+namespace MoreChemicalExpansions.chem
 {
     [HarmonyPatch(typeof(ChemicalHelper), nameof(ChemicalHelper.HandleTemperatureReaction))]
     public static class ChemRecipeMatch
