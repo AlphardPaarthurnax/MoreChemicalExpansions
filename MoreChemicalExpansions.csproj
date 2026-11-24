@@ -15,6 +15,7 @@
     <GameManaged>$(GameDir)\Probably Stolen_Data\Managed</GameManaged>
   </PropertyGroup>
   <ItemGroup>
+    <Folder Include="core\" />
     <Reference Include="0Harmony">
       <HintPath>$(GameManaged)\0Harmony.dll</HintPath>
       <Private>false</Private>
@@ -36,11 +37,17 @@
       <Private>false</Private>
     </Reference>
     <None Include="GameDir.txt" />
-    <Compile Include="chem\BaseRecipe.cs" />
-    <Compile Include="chem\ChemLiquid.cs" />
-    <Compile Include="chem\ChemRecipe.cs" />
-    <Compile Include="chem\ChemRecipeMatch.cs" />
-    <Compile Include="machines\Machines.cs" />
+    <Compile Include="core\chem\BaseRecipe.cs" />
+    <Compile Include="core\chem\ChemLiquid.cs" />
+    <Compile Include="core\chem\ChemRecipe.cs" />
+    <Compile Include="core\chem\ChemRecipeMatch.cs" />
+    <Compile Include="gas\Gas.cs" />
+    <Compile Include="gas\GasStorage.cs" />
+    <Compile Include="machines\MachineContent.cs" />
+    <Compile Include="machines\RecipeMachine.cs" />
+    <Compile Include="machines\RecipeMachine.Layout.cs" />
+    <Compile Include="machines\RecipeMachine.Recipe.cs" />
+    <Compile Include="machines\SortingMachine.cs" />
     <Compile Include="MoreChemicalExpansions.cs" />
     <Folder Include="assets\Textures\" />
     <Folder Include="assets\Sounds\" />

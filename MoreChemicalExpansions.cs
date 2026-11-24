@@ -1,4 +1,5 @@
-using MoreChemicalExpansions.chem;
+using MoreChemicalExpansions.core.chem;
+using MoreChemicalExpansions.machines;
 
 namespace MoreChemicalExpansions
 {
@@ -10,10 +11,13 @@ namespace MoreChemicalExpansions
 
         public void OnEnable() {
             ModHook.OnModAssetsLoaded += OnModAssetsLoaded;
+            ModHook.OnModItemDirectoryInit += MachineContent.RegisterItems;
         }
 
         public void OnDisable() {
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
+            ModHook.OnModItemDirectoryInit -= MachineContent.RegisterItems;
+            ModHelper.RemoveDebugFunctions(MachineContent.ModId);
         }
         
         private void OnModAssetsLoaded(LoadedMod mod) {
@@ -22,6 +26,7 @@ namespace MoreChemicalExpansions
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
             ChemLiquid.RegisterAllLiquidBit();
             ChemRecipe.RegisterVanillaRecipes();
+            MachineContent.RegisterDebugActions();
         }
     }
 }

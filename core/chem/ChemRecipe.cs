@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace MoreChemicalExpansions.chem
+namespace MoreChemicalExpansions.core.chem
 {
     public static class ChemRecipe
     {

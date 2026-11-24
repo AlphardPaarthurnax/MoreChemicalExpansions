@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 
-namespace MoreChemicalExpansions.chem
+namespace MoreChemicalExpansions.core.chem
 {
     public static class ChemLiquid
     {
