@@ -1,5 +1,6 @@
-using System;
+/*using System;
 using System.Collections.Generic;
+using MoreChemicalExpansions.core;
 
 namespace MoreChemicalExpansions
 {
@@ -74,7 +75,7 @@ namespace MoreChemicalExpansions
         }
 
         public static bool RegisterLiquid(Liquid liquid, string ownerModId) =>
-            ChemLiquid.RegisterLiquid(liquid, ownerModId);
+            !string.IsNullOrWhiteSpace(ownerModId) && ChemLiquid.RegisterLiquid(liquid);
 
         public static void UnregisterOwner(string ownerModId)
         {
@@ -87,11 +88,6 @@ namespace MoreChemicalExpansions
         {
             if (Reactions.RemoveAll(r => r.Owner != null && (owner == null || r.Owner == owner)) > 0)
                 snapshot = Reactions.ToArray();
-
-            if (owner == null)
-                ChemLiquid.Reset();
-            else
-                ChemLiquid.UnregisterOwner(owner);
         }
 
         internal static int Dispatch(GameItem container, bool customOnly)
@@ -121,3 +117,4 @@ namespace MoreChemicalExpansions
         }
     }
 }
+*/

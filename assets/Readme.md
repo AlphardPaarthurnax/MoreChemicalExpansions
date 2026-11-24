@@ -20,8 +20,10 @@ bool added = register("my_mod.my_reaction", 2250, "my_mod", AppliesTo, Apply);
 | 服务名 | Lookup 的委托类型 | 用途 |
 | --- | --- | --- |
 | `RegisterSimple` | `Func<string, int, string, Func<GameItem, bool>, Func<GameItem, int>, bool>` | 注册反应 ID、优先级、所属模组 ID、适用条件和处理函数 |
-| `RegisterLiquid` | `Func<Liquid, string, bool>` | 注册液体及所属模组 ID。自动补齐缺失的成分标签，并将正代谢率液体加入可摄入列表 |
-| `UnregisterOwner` | `Action<string>` | 内容模组在 `OnDisable` 时传入自己的 ID，撤销该模组注册的反应和液体 |
+| `RegisterLiquid` | `Func<Liquid, string, bool>` | 在启动的 `OnEnable` 阶段注册液体。自动补齐缺失的成分标签，并将正代谢率液体加入可摄入列表 |
+| `UnregisterOwner` | `Action<string>` | 内容模组在 `OnDisable` 时传入自己的 ID，撤销该模组注册的反应 |
+
+所有模组的 `OnEnable` 执行完毕后，本框架从游戏液体列表建立位号表。此后 `RegisterLiquid` 返回 `false`。
 
 ## 与 ChemExt 一起使用
 

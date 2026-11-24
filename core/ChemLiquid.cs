@@ -7,114 +7,68 @@ namespace MoreChemicalExpansions.core
     public static class ChemLiquid
     {
         private static readonly List<Liquid> liquids = new List<Liquid>();
+        private static readonly Dictionary<string, int> bitByLiquidId = new Dictionary<string, int>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, int> bitByCurrentPart = new Dictionary<string, int>(StringComparer.Ordinal);
+        private static bool registerLocked = false;
 
-        public static void RegisterLiquid(Liquid liquid)
-        {
-            if (liquid == null || string.IsNullOrWhiteSpace(liquid.identifier) || Liquid.)
-                return false;
-
+        public static bool RegisterLiquid(Liquid liquid) {
+            if (registerLocked ||
+                liquid == null ||
+                string.IsNullOrWhiteSpace(liquid.identifier) || 
+                Liquid.Liquids.Exists(existing =>
+                    existing != null &&
+                    string.Equals(existing.identifier, liquid.identifier, StringComparison.OrdinalIgnoreCase))
+                ) return false;
+            // 校验重复
             string suffix = liquid.identifier.ToUpperInvariant();
-            if (string.IsNullOrEmpty(liquid.part)) liquid.part = "PART_" + suffix;
-            if (string.IsNullOrEmpty(liquid.currentPart)) liquid.currentPart = "CURRENT_PART_" + suffix;
-
+            liquid.part = "PART_" + suffix;
+            liquid.currentPart = "CURRENT_PART_" + suffix;
+            // 补全参数
             Liquid.LiquidDict.Add(liquid.identifier, liquid);
             Liquid.Liquids.Add(liquid);
             if (liquid.metabolismRatePerDay > 0) Liquid.IngestableLiquids.Add(liquid);
-
-            Registrations.Add(liquid);
-            RefreshCatalog();
+            // 原版注册
             return true;
         }
-
-        public static bool TryGetBitIndex(string liquidId, out int index)
-        {
-            RefreshCatalog();
-            if (liquidId != null && BitIndices.TryGetValue(liquidId, out index) && LiquidsByBit[index] != null)
-                return true;
-
-            index = -1;
-            return false;
+        public static int GetIndexByLiquidId(string liquidId) {
+            return liquidId != null && bitByLiquidId.TryGetValue(liquidId, out int bit) ? bit : -1;
         }
-
-        public static void FillPresentMask(GameItem container, BitArray destination)
-        {
-            if (container == null) throw new ArgumentNullException(nameof(container));
-            if (destination == null) throw new ArgumentNullException(nameof(destination));
-
-            RefreshCatalog();
-            if (destination.Length != LiquidsByBit.Count)
-                destination.Length = LiquidsByBit.Count;
-
-            var tags = container.modifiedState?.dict;
-            for (int bit = 0; bit < LiquidsByBit.Count; bit++)
-            {
-                string currentPart = LiquidsByBit[bit]?.currentPart;
-                destination[bit] = tags != null && !string.IsNullOrEmpty(currentPart) &&
-                    tags.TryGetValue(currentPart, out TagState tag) && tag.GetInt() > 0;
-            }
+        public static int GetIndexByCurrentPart(string currentPart) {
+            return currentPart != null && bitByCurrentPart.TryGetValue(currentPart, out int bit) ? bit : -1;
         }
+        /**
+         * 获取容器BitArray
+         */
+        public static void GetContainerBit(GameItem container, BitArray mask) {
+            if (mask == null) return;
+            mask.Length = liquids.Count;
+            mask.SetAll(false);
 
-        public static void UnregisterOwner(string ownerModId)
-        {
-            if (!string.IsNullOrWhiteSpace(ownerModId))
-                RemoveRegistrations(ownerModId);
-        }
+            if (container?.modifiedState?.dict == null) return;
 
-        internal static void Reset() => RemoveRegistrations(null);
-
-        private static void RemoveRegistrations(string ownerModId)
-        {
-            for (int i = Registrations.Count - 1; i >= 0; i--)
+            foreach (KeyValuePair<string, TagState> liquid in container.modifiedState.dict)
             {
-                var entry = Registrations[i];
-                if (ownerModId != null && ownerModId != entry.Owner) continue;
-
-                var liquidDict = Liquid.LiquidDict;
-                if (liquidDict != null && liquidDict.TryGetValue(entry.Id, out Liquid current) &&
-                    ReferenceEquals(current, entry.Liquid))
-                    liquidDict.Remove(entry.Id);
-
-                Liquid.Liquids?.Remove(entry.Liquid);
-                Liquid.IngestableLiquids?.Remove(entry.Liquid);
-                Registrations.RemoveAt(i);
-            }
-            RefreshCatalog();
-        }
-
-        private static void RefreshCatalog()
-        {
-            var liquids = Liquid.Liquids;
-            int count = liquids?.Count ?? 0;
-            if (count == ObservedLiquids.Count)
-            {
-                int i = 0;
-                while (i < count && ReferenceEquals(liquids[i], ObservedLiquids[i])) i++;
-                if (i == count) return;
-            }
-
-            // Other mods can also update Liquid.Liquids. Keep existing bit assignments on catalog changes.
-            ObservedLiquids.Clear();
-            for (int i = 0; i < LiquidsByBit.Count; i++)
-                LiquidsByBit[i] = null;
-
-            for (int i = 0; i < count; i++)
-            {
-                Liquid liquid = liquids[i];
-                ObservedLiquids.Add(liquid);
-                if (liquid == null || string.IsNullOrEmpty(liquid.identifier)) continue;
-
-                if (!BitIndices.TryGetValue(liquid.identifier, out int bit))
+                if (liquid.Value.GetInt() > 0 && bitByCurrentPart.TryGetValue(liquid.Key, out int index))
                 {
-                    bit = LiquidsByBit.Count;
-                    BitIndices.Add(liquid.identifier, bit);
-                    LiquidsByBit.Add(liquid);
-                }
-                else
-                {
-                    LiquidsByBit[bit] = liquid;
+                    mask[index] = true;
                 }
             }
-            catalogVersion++;
+        }
+        public static void RegisterAllLiquidBit() {
+            if (registerLocked) return;
+
+            liquids.AddRange(Liquid.Liquids);
+            for (int index = 0; index < liquids.Count; index++)
+            {
+                Liquid liquid = liquids[index];
+                
+                bitByLiquidId.Add(liquid.identifier, index);
+                
+                if (string.IsNullOrEmpty(liquid.currentPart)) continue;
+                
+                bitByCurrentPart.Add(liquid.currentPart, index);
+            }
+            registerLocked = true;
         }
     }
 }
