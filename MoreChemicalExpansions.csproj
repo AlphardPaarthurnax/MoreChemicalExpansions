@@ -1,0 +1,69 @@
+<Project ToolsVersion="Current" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
+    <ProjectGuid>{8080552F-EC55-4B86-BA6C-F64DAFE0A2BD}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>MoreChemicalExpansions</RootNamespace>
+    <AssemblyName>MoreChemicalExpansions</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <DebugSymbols Condition="'$(Configuration)' == 'Debug'">true</DebugSymbols>
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+    <GameDirectoryFile>$(MSBuildProjectDirectory)\GameDir.txt</GameDirectoryFile>
+    <GameDir Condition="Exists('$(GameDirectoryFile)')">$([System.IO.File]::ReadAllText('$(GameDirectoryFile)').Trim())</GameDir>
+    <GameManaged>$(GameDir)\Probably Stolen_Data\Managed</GameManaged>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="0Harmony">
+      <HintPath>$(GameManaged)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Content Include="LICENSE.txt">
+      <TargetPath>LICENSE.txt</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GameManaged)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="netstandard">
+      <HintPath>$(GameManaged)\netstandard.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <None Include="GameDir.txt" />
+    <Compile Include="core\ChemicalPatches.cs" />
+    <Compile Include="core\ChemLiquid.cs" />
+    <Compile Include="core\ChemRecipe.cs" />
+    <Compile Include="core\ChemRegistry.cs" />
+    <Compile Include="MoreChemicalExpansions.cs" />
+    <Folder Include="assets\Textures\" />
+    <Folder Include="assets\Sounds\" />
+    <Content Include="assets\**\*">
+      <TargetPath>%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="CheckGameDirectory" BeforeTargets="ResolveAssemblyReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'$(GameDir)' == '' or !Exists('$(GameDir)\Probably Stolen.exe') or !Exists('$(GameManaged)\Assembly-CSharp.dll')"
+           Text="在工程根目录的 GameDir.txt 中填写包含 Probably Stolen.exe 的游戏安装目录。" />
+  </Target>
+  <Target Name="Deploy" DependsOnTargets="Build">
+    <XmlPeek XmlInputPath="$(MSBuildProjectDirectory)\assets\manifest.xml" Query="/Manifest/ID/text()">
+      <Output TaskParameter="Result" PropertyName="ModId" />
+    </XmlPeek>
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(ModId)', '^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}$'))" Text="Invalid mod ID in manifest.xml." />
+    <PropertyGroup>
+      <ModDir>$(GameDir)\Mods\$(ModId)</ModDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(ModDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModDir)" />
+    <Copy SourceFiles="@(Content)" DestinationFiles="@(Content->'$(ModDir)\%(TargetPath)')" />
+    <Message Text="Deployed $(ModId) to $(ModDir)" Importance="high" />
+  </Target>
+</Project>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>more_chemical_expansions</ID>
+  <Name>更多化学扩展 | More Chemical Expansions</Name>
+  <Author>Alphard</Author>
+  <ModVersion>0.1.0</ModVersion>
+  <Description>提供独立的化学反应和液体注册接口，并减少温度反应派发期间的标签复制。</Description>
+  <GameVersions>
+    <Version>0.46D</Version>
+  </GameVersions>
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>MoreChemicalExpansions.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>
