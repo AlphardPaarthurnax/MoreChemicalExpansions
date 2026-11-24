@@ -10,6 +10,7 @@ namespace MoreChemicalExpansions.core
         private static readonly Dictionary<string, int> bitByLiquidId = new Dictionary<string, int>(StringComparer.Ordinal);
         private static readonly Dictionary<string, int> bitByCurrentPart = new Dictionary<string, int>(StringComparer.Ordinal);
         private static bool registerLocked = false;
+        internal static int LiquidCount => liquids.Count;
 
         public static bool RegisterLiquid(Liquid liquid) {
             if (registerLocked ||

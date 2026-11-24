@@ -36,10 +36,12 @@
       <Private>false</Private>
     </Reference>
     <None Include="GameDir.txt" />
-    <Compile Include="core\ChemicalPatches.cs" />
+    <Compile Include="ChemicalPatches.cs" />
+    <Compile Include="ChemRegistry.cs" />
+    <Compile Include="core\BaseRecipe.cs" />
     <Compile Include="core\ChemLiquid.cs" />
     <Compile Include="core\ChemRecipe.cs" />
-    <Compile Include="core\ChemRegistry.cs" />
+    <Compile Include="core\ChemRecipeMatch.cs" />
     <Compile Include="MoreChemicalExpansions.cs" />
     <Folder Include="assets\Textures\" />
     <Folder Include="assets\Sounds\" />

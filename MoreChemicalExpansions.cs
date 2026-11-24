@@ -21,6 +21,7 @@ namespace MoreChemicalExpansions
 
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
             ChemLiquid.RegisterAllLiquidBit();
+            ChemRecipe.RegisterVanillaRecipes();
         }
     }
 }
