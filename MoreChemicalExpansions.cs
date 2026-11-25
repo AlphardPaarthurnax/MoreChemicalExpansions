@@ -1,5 +1,5 @@
 using MoreChemicalExpansions.core.chem;
-using MoreChemicalExpansions.gas;
+using MoreChemicalExpansions.core.gas;
 using MoreChemicalExpansions.machines;
 
 namespace MoreChemicalExpansions
@@ -15,14 +15,14 @@ namespace MoreChemicalExpansions
             ModHook.OnModAssetsLoaded += OnModAssetsLoaded;
             ModHook.OnModItemDirectoryInit += MachineContent.RegisterItems;
             ModHook.OnModItemDirectoryInit += Examples.RegisterItems;
-            ModHook.OnCreateTooltipLate += Examples.AddPackTooltip;
+            ModHook.OnCreateTooltipLate += GasTooltip.Append;
         }
 
         public void OnDisable() {
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
             ModHook.OnModItemDirectoryInit -= MachineContent.RegisterItems;
             ModHook.OnModItemDirectoryInit -= Examples.RegisterItems;
-            ModHook.OnCreateTooltipLate -= Examples.AddPackTooltip;
+            ModHook.OnCreateTooltipLate -= GasTooltip.Append;
             AdvancedUIGasTooltip.Unregister();
             ModHelper.RemoveDebugFunctions(MachineContent.ModId);
         }

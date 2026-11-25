@@ -1,6 +1,5 @@
-﻿using System;
-using MoreChemicalExpansions.core.chem;
-using MoreChemicalExpansions.gas;
+﻿using MoreChemicalExpansions.core.chem;
+using MoreChemicalExpansions.core.gas;
 using static MoreChemicalExpansions.machines.MachineContent;
 
 namespace MoreChemicalExpansions
@@ -36,8 +35,8 @@ namespace MoreChemicalExpansions
 
         internal static void RegisterGases()
         {
-            Gas.RegisterGas(new Gas(NitrogenId, "#82B9F4"));
-            Gas.RegisterGas(new Gas(OxygenId, "#A9D986"));
+            Gas.RegisterGas(new Gas(NitrogenId, "#82B9F4", () => Text("gas_nitrogen_name")));
+            Gas.RegisterGas(new Gas(OxygenId, "#A9D986", () => Text("gas_oxygen_name")));
         }
 
         internal static void RegisterItems(ModItemDirectory directory)
@@ -91,25 +90,6 @@ namespace MoreChemicalExpansions
             AudioHelper.InitSoftPlasticItem(pack);
             ModHelper.SetSource(pack, ModId, ModName);
             return pack;
-        }
-        internal static void AddPackTooltip(RichTextBuilder tooltip, GameItem item)
-        {
-            string id = item?.identifier;
-            if ((id != GasSamplePackId && id != NitrogenPackId && id != OxygenPackId) || AdvancedUIGasTooltip.IsActive)
-                return;
-
-            foreach (var part in GasStorage.GetContents(item))
-                tooltip.AddLine(Text("gas_sample_pack_amount", GetGasName(part.Id), part.Amount / 1_000d));
-
-            int capacity = GasStorage.GetCapacity(item);
-            double used = (capacity - GasStorage.GetFreeCapacity(item)) / 1_000d;
-            tooltip.AddLine(Text("gas_sample_pack_volume", used, capacity / 1_000d));
-        }
-        internal static string GetGasName(string gasId)
-        {
-            if (string.Equals(gasId, NitrogenId, StringComparison.OrdinalIgnoreCase)) return Text("gas_nitrogen_name");
-            if (string.Equals(gasId, OxygenId, StringComparison.OrdinalIgnoreCase)) return Text("gas_oxygen_name");
-            return Gas.GetGasFromId(gasId)?.id ?? gasId;
         }
     }
 }

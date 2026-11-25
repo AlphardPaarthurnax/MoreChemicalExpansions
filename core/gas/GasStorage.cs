@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace MoreChemicalExpansions.gas
+namespace MoreChemicalExpansions.core.gas
 {
     public static class GasStorage
     {

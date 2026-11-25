@@ -7,7 +7,7 @@ using HarmonyLib;
 using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.machines;
 
-namespace MoreChemicalExpansions.gas
+namespace MoreChemicalExpansions.core.gas
 {
     internal static class AdvancedUIGasTooltip
     {
@@ -103,7 +103,7 @@ namespace MoreChemicalExpansions.gas
                 (string Id, int Amount)[] parts = GasStorage.GetContents(item).ToArray(); // 成分量
                 double total = parts.Sum(part => (double)part.Amount); // 总成分量
                 
-                string contents = parts.Length == 1 ? Examples.GetGasName(parts[0].Id) : MachineContent.Text(
+                string contents = parts.Length == 1 ? Gas.GetGasName(parts[0].Id) : MachineContent.Text(
                     parts.Length == 0 ? "gas_contents_empty" : "gas_contents_mixture"); // 名称设定
 
                 // 绘制
@@ -124,7 +124,7 @@ namespace MoreChemicalExpansions.gas
                 {
                     object row = createPart.Invoke(null);// 创建行
                     partFields["id"].SetValue(row, GasPartPrefix + part.Id);
-                    partFields["name"].SetValue(row, Examples.GetGasName(part.Id));
+                    partFields["name"].SetValue(row, Gas.GetGasName(part.Id));
                     partFields["amount"].SetValue(row, part.Amount / 1_000d);
                     partFields["percent"].SetValue(row, part.Amount / total * 100d);
                     componentRows.Add(row);
