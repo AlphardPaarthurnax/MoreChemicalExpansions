@@ -43,8 +43,8 @@
     <Compile Include="core\chem\ChemRecipeMatch.cs" />
     <Compile Include="core\gas\AdvancedUIGasTooltip.cs" />
     <Compile Include="core\gas\Gas.cs" />
-    <Compile Include="core\gas\GasSamples.cs" />
     <Compile Include="core\gas\GasStorage.cs" />
+    <Compile Include="Examples.cs" />
     <Compile Include="machines\MachineContent.cs" />
     <Compile Include="machines\RecipeMachine.cs" />
     <Compile Include="machines\RecipeMachine.Layout.cs" />

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
+using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.machines;
 
 namespace MoreChemicalExpansions.gas
@@ -12,6 +13,7 @@ namespace MoreChemicalExpansions.gas
     {
         private const string AdvancedUiId = "tinyblack.advancedui.prototype";
         private const string ContentsId = MachineContent.ModId + ".gas";
+        private const string GasPartPrefix = ContentsId + ":";
         private static NativeContents provider;
 
         /** AdvancedUI状态 */
@@ -35,11 +37,27 @@ namespace MoreChemicalExpansions.gas
         /** 后置回调 添加UI*/
         private static void AppendGasContents(GameItem __0, object __result) => provider?.Append(__0, __result);
 
+        private static void ApplyComponentColor(string __0, ref string __result)
+        {
+            if (__0 == null) return;
+
+            if (__0.StartsWith(GasPartPrefix, StringComparison.Ordinal))
+            {
+                __result = Gas.GetGasFromId(__0.Substring(GasPartPrefix.Length))?.color ?? __result;
+                return;
+            }
+
+            string liquidColor = ChemLiquid.GetRegisteredColor(__0);
+            if (liquidColor != null) __result = "#" + liquidColor;
+        }
+
         private sealed class NativeContents : IDisposable
         {
             private readonly Harmony harmony = new Harmony(ContentsId);
             private readonly MethodInfo readItem;
             private readonly MethodInfo postfix;
+            private readonly MethodInfo componentColor;
+            private readonly MethodInfo colorPostfix;
             private readonly ConstructorInfo createEntry;
             private readonly ConstructorInfo createPart;
             private readonly FieldInfo itemContents;
@@ -66,7 +84,12 @@ namespace MoreChemicalExpansions.gas
                 partFields = BindFields(part, "id", "name", "amount", "percent");
 
                 postfix = RequireMethod(typeof(AdvancedUIGasTooltip), nameof(AppendGasContents), BindingFlags.NonPublic);
+                colorPostfix = RequireMethod(typeof(AdvancedUIGasTooltip), nameof(ApplyComponentColor), BindingFlags.NonPublic);
+                componentColor = assembly.GetType("AdvancedUI.Prototype.PanelLayout")?.GetMethod("ComponentColor",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static, null, new[] { typeof(string) }, null);
                 harmony.Patch(readItem, postfix: new HarmonyMethod(postfix));
+                if (componentColor != null)
+                    harmony.Patch(componentColor, postfix: new HarmonyMethod(colorPostfix));
                 GasStorage.Changed += Invalidate;
             }
             internal bool IsAvailable() => available();
@@ -80,7 +103,7 @@ namespace MoreChemicalExpansions.gas
                 (string Id, int Amount)[] parts = GasStorage.GetContents(item).ToArray(); // 成分量
                 double total = parts.Sum(part => (double)part.Amount); // 总成分量
                 
-                string contents = parts.Length == 1 ? GasSamples.GetGasName(parts[0].Id) : MachineContent.Text(
+                string contents = parts.Length == 1 ? Examples.GetGasName(parts[0].Id) : MachineContent.Text(
                     parts.Length == 0 ? "gas_contents_empty" : "gas_contents_mixture"); // 名称设定
 
                 // 绘制
@@ -100,8 +123,8 @@ namespace MoreChemicalExpansions.gas
                 foreach ((string Id, int Amount) part in parts)
                 {
                     object row = createPart.Invoke(null);// 创建行
-                    partFields["id"].SetValue(row, part.Id);
-                    partFields["name"].SetValue(row, GasSamples.GetGasName(part.Id));
+                    partFields["id"].SetValue(row, GasPartPrefix + part.Id);
+                    partFields["name"].SetValue(row, Examples.GetGasName(part.Id));
                     partFields["amount"].SetValue(row, part.Amount / 1_000d);
                     partFields["percent"].SetValue(row, part.Amount / total * 100d);
                     componentRows.Add(row);
@@ -128,6 +151,7 @@ namespace MoreChemicalExpansions.gas
             public void Dispose()
             {
                 GasStorage.Changed -= Invalidate;
+                if (componentColor != null) harmony.Unpatch(componentColor, colorPostfix);
                 harmony.Unpatch(readItem, postfix);
             }
         }

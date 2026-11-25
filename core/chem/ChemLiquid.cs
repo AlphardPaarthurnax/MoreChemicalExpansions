@@ -10,12 +10,13 @@ namespace MoreChemicalExpansions.core.chem
         private static readonly List<Liquid> liquids = new List<Liquid>();
         /** Id映射表 */
         private static readonly Dictionary<string, int> bitByLiquidId = new Dictionary<string, int>(StringComparer.Ordinal);
+        private static readonly HashSet<string> registeredLiquidIds = new HashSet<string>(StringComparer.Ordinal);
         /** CurrentPart映射表 */
         private static readonly Dictionary<string, int> bitByCurrentPart = new Dictionary<string, int>(StringComparer.Ordinal);
         private static bool registerLocked = false;
         internal static int LiquidCount => liquids.Count;
         /** 流体注册 */
-        public static bool RegisterLiquid(Liquid liquid) {
+        public static bool RegisterLiquid(Liquid liquid, string color, int? colorMultiplier = null) {
             if (registerLocked ||
                 liquid == null ||
                 string.IsNullOrWhiteSpace(liquid.identifier) || 
@@ -24,6 +25,8 @@ namespace MoreChemicalExpansions.core.chem
                     string.Equals(existing.identifier, liquid.identifier, StringComparison.OrdinalIgnoreCase))
                 ) return false;
             // 校验重复
+            if (color != null) liquid.color = color;
+            if (colorMultiplier.HasValue) liquid.colorMultiplier = colorMultiplier.Value;
             string suffix = liquid.identifier.ToUpperInvariant();
             liquid.part = "PART_" + suffix;
             liquid.currentPart = "CURRENT_PART_" + suffix;
@@ -31,9 +34,12 @@ namespace MoreChemicalExpansions.core.chem
             Liquid.LiquidDict.Add(liquid.identifier, liquid);
             Liquid.Liquids.Add(liquid);
             if (liquid.metabolismRatePerDay > 0) Liquid.IngestableLiquids.Add(liquid);
+            registeredLiquidIds.Add(liquid.identifier);
             // 原版注册
             return true;
         }
+        internal static string GetRegisteredColor(string liquidId) =>
+            registeredLiquidIds.Contains(liquidId) && bitByLiquidId.TryGetValue(liquidId, out int index) ? liquids[index].color : null;
         public static int GetIndexByLiquidId(string liquidId) {
             return liquidId != null && bitByLiquidId.TryGetValue(liquidId, out int bit) ? bit : -1;
         }

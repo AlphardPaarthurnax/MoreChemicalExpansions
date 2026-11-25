@@ -3,7 +3,7 @@
   <ID>more_chemical_expansions</ID>
   <Name>更多化学扩展 | More Chemical Expansions</Name>
   <Author>Alphard</Author>
-  <ModVersion>0.4.0</ModVersion>
+  <ModVersion>0.6.0</ModVersion>
   <Description>000</Description>
   <GameVersions>
     <Version>0.46D</Version>
@@ -12,5 +12,7 @@
   <Assemblies>
     <Assembly>MoreChemicalExpansions.dll</Assembly>
   </Assemblies>
-  <Capabilities/>
+  <Capabilities>
+    <Capability>reflection-external</Capability>
+  </Capabilities>
 </Manifest>

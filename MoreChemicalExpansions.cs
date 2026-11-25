@@ -11,16 +11,18 @@ namespace MoreChemicalExpansions
         }
 
         public void OnEnable() {
-            GasSamples.RegisterGases();
+            Examples.RegisterGases();
             ModHook.OnModAssetsLoaded += OnModAssetsLoaded;
             ModHook.OnModItemDirectoryInit += MachineContent.RegisterItems;
-            ModHook.OnCreateTooltipLate += GasSamples.AddPackTooltip;
+            ModHook.OnModItemDirectoryInit += Examples.RegisterItems;
+            ModHook.OnCreateTooltipLate += Examples.AddPackTooltip;
         }
 
         public void OnDisable() {
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
             ModHook.OnModItemDirectoryInit -= MachineContent.RegisterItems;
-            ModHook.OnCreateTooltipLate -= GasSamples.AddPackTooltip;
+            ModHook.OnModItemDirectoryInit -= Examples.RegisterItems;
+            ModHook.OnCreateTooltipLate -= Examples.AddPackTooltip;
             AdvancedUIGasTooltip.Unregister();
             ModHelper.RemoveDebugFunctions(MachineContent.ModId);
         }
@@ -29,6 +31,7 @@ namespace MoreChemicalExpansions
             if (!ReferenceEquals(mod.Instance, this)) return;
             
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
+            Examples.RegisterLiquids();
             ChemLiquid.RegisterAllLiquidBit();
             ChemRecipe.RegisterVanillaRecipes();
             MachineContent.RegisterDebugActions();
