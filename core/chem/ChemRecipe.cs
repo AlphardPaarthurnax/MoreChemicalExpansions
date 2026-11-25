@@ -6,8 +6,9 @@ namespace MoreChemicalExpansions.core.chem
 {
     public static class ChemRecipe
     {
+        /** 单容器内温度反应配方集 */
         public static readonly List<BaseRecipe> recipes = new List<BaseRecipe>();
-
+        
         public static void Register(BaseRecipe recipe)
         {
             if (recipe == null || recipes.Contains(recipe)) return;

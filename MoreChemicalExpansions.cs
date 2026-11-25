@@ -1,4 +1,5 @@
 using MoreChemicalExpansions.core.chem;
+using MoreChemicalExpansions.gas;
 using MoreChemicalExpansions.machines;
 
 namespace MoreChemicalExpansions
@@ -10,13 +11,17 @@ namespace MoreChemicalExpansions
         }
 
         public void OnEnable() {
+            GasSamples.RegisterGases();
             ModHook.OnModAssetsLoaded += OnModAssetsLoaded;
             ModHook.OnModItemDirectoryInit += MachineContent.RegisterItems;
+            ModHook.OnCreateTooltipLate += GasSamples.AddPackTooltip;
         }
 
         public void OnDisable() {
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
             ModHook.OnModItemDirectoryInit -= MachineContent.RegisterItems;
+            ModHook.OnCreateTooltipLate -= GasSamples.AddPackTooltip;
+            AdvancedUIGasTooltip.Unregister();
             ModHelper.RemoveDebugFunctions(MachineContent.ModId);
         }
         
@@ -27,6 +32,7 @@ namespace MoreChemicalExpansions
             ChemLiquid.RegisterAllLiquidBit();
             ChemRecipe.RegisterVanillaRecipes();
             MachineContent.RegisterDebugActions();
+            AdvancedUIGasTooltip.Register();
         }
     }
 }

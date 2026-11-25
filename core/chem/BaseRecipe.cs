@@ -8,11 +8,17 @@ namespace MoreChemicalExpansions.core.chem
     public class BaseRecipe
     {
         public int priority { get; private set; }
+        /** 配方匹配Flag */
         public BitArray RequiredLiquidMask { get; private set; }
+        /** 更新标记 */
         public int[] changeBits { get; private set; }
         private readonly string[] requiredLiquidIds;
         private readonly string[] affectedLiquidIds;
         public readonly Action<GameItem> process;
+        /** <param name="priority"> 优先级 </param>
+         *  <param name="requiredLiquidIds"> 需求流体 </param>
+         *  <param name="affectedLiquidIds"> 数量受影响的流体 </param>
+         *  <param name="process"> 配方处理函数 </param>*/
         public BaseRecipe(int priority,  string[] requiredLiquidIds, string[] affectedLiquidIds, Action<GameItem> process)
         {
             this.priority = priority;
@@ -22,6 +28,7 @@ namespace MoreChemicalExpansions.core.chem
             
             BuildLiquidBits();
         }
+        /** 构建流体位 */
         private void BuildLiquidBits()
         {
             RequiredLiquidMask = new BitArray(ChemLiquid.LiquidCount);
@@ -38,6 +45,7 @@ namespace MoreChemicalExpansions.core.chem
             changeBits = new int[refreshBits.Count];
             refreshBits.CopyTo(changeBits);
         }
+        /** 解析流体到位索引 */
         private static int ResolveBit(string id)
         {
             int bit = ChemLiquid.GetIndexByLiquidId(id);

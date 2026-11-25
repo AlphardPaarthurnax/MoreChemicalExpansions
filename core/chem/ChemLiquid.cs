@@ -6,12 +6,15 @@ namespace MoreChemicalExpansions.core.chem
 {
     public static class ChemLiquid
     {
+        /** 流体集 */
         private static readonly List<Liquid> liquids = new List<Liquid>();
+        /** Id映射表 */
         private static readonly Dictionary<string, int> bitByLiquidId = new Dictionary<string, int>(StringComparer.Ordinal);
+        /** CurrentPart映射表 */
         private static readonly Dictionary<string, int> bitByCurrentPart = new Dictionary<string, int>(StringComparer.Ordinal);
         private static bool registerLocked = false;
         internal static int LiquidCount => liquids.Count;
-
+        /** 流体注册 */
         public static bool RegisterLiquid(Liquid liquid) {
             if (registerLocked ||
                 liquid == null ||
@@ -60,6 +63,7 @@ namespace MoreChemicalExpansions.core.chem
             }
             return hasLiquid;
         }
+        /** 从原版流体集注册流体位 */
         public static void RegisterAllLiquidBit() {
             if (registerLocked) return;
 

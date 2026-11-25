@@ -5,19 +5,25 @@ namespace MoreChemicalExpansions.gas
 {
     public sealed class Gas
     {
+        /** 气体集 */
         private static readonly Dictionary<string, Gas> gasById = new Dictionary<string, Gas>(StringComparer.Ordinal);
         public string id { get; }
         public string tag { get; }
         
+        /** <para>容器中TagSystem承载数值</para>
+         * <para>因此有Tag MCE_GAS_CAPACITY 标志其为气体容器且记录大小</para>
+         * <para>气体为容器所携带的Tag-数量</para>
+         * <para>因此气体只需要记录其id与tag</para>
+         */
         public Gas(string id)
         {
             if (string.IsNullOrWhiteSpace(id))
                 throw new ArgumentException("A gas needs an id.", nameof(id));
             
-            this.id = id;
-            tag = "MCE_GAS_AMOUNT_" + id;
+            this.id = id.ToUpperInvariant();
+            tag = "MCE_GAS_AMOUNT_" + this.id;
         }
-
+        /** 注册 */
         public static bool RegisterGas(Gas gas)
         {
             if (gas == null) return false;
@@ -34,7 +40,6 @@ namespace MoreChemicalExpansions.gas
             if(gasId == null) return null;
             return gasById.TryGetValue(gasId.ToUpperInvariant(), out Gas result) ? result : null;
         }
-
         public static string GetAmountTagFromId(string gasId)
         {
             return GetGasFromId(gasId)?.tag;

@@ -34,6 +34,7 @@ namespace MoreChemicalExpansions.core.chem
             }
             return false;
         }
+        /** 匹配 */
         private static bool RequiredCheck(BitArray container, BitArray required, int[] changeBits)
         {
             foreach (int bit in changeBits)

@@ -1,0 +1,135 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
+using MoreChemicalExpansions.machines;
+
+namespace MoreChemicalExpansions.gas
+{
+    internal static class AdvancedUIGasTooltip
+    {
+        private const string AdvancedUiId = "tinyblack.advancedui.prototype";
+        private const string ContentsId = MachineContent.ModId + ".gas";
+        private static NativeContents provider;
+
+        /** AdvancedUI状态 */
+        internal static bool IsActive => provider != null && provider.IsAvailable();
+        /** 查找启用的AdvancedUI */
+        internal static void Register()
+        {
+            if (provider != null) return;
+
+            LoadedMod advancedUi = ModLoader.Mods.Find(mod => mod.IsEnabled && mod.Manifest?.ID == AdvancedUiId);
+            if (advancedUi?.Assembly == null) return;
+
+            provider = new NativeContents(advancedUi.Assembly);
+        }
+        internal static void Unregister()
+        {
+            provider?.Dispose();
+            provider = null;
+        }
+
+        /** 后置回调 添加UI*/
+        private static void AppendGasContents(GameItem __0, object __result) => provider?.Append(__0, __result);
+
+        private sealed class NativeContents : IDisposable
+        {
+            private readonly Harmony harmony = new Harmony(ContentsId);
+            private readonly MethodInfo readItem;
+            private readonly MethodInfo postfix;
+            private readonly ConstructorInfo createEntry;
+            private readonly ConstructorInfo createPart;
+            private readonly FieldInfo itemContents;
+            private readonly Dictionary<string, FieldInfo> entryFields;
+            private readonly Dictionary<string, FieldInfo> partFields;
+            private readonly Func<bool> available;
+            private readonly Action<GameItem> invalidate;
+            /** 绑定 AdvancedUI 成员 */
+            internal NativeContents(Assembly assembly)
+            {
+                Type api = assembly.GetType("AdvancedUI.Api.AUIProperties", true);
+                available = (Func<bool>)RequireMethod(api, "get_IsAvailable").CreateDelegate(typeof(Func<bool>));
+                invalidate = (Action<GameItem>)RequireMethod(api, "Invalidate").CreateDelegate(typeof(Action<GameItem>));
+
+                Type capture = assembly.GetType("AdvancedUI.Prototype.Capture", true);
+                readItem = RequireMethod(capture, "ReadItem", BindingFlags.NonPublic);
+                itemContents = RequireField(readItem.ReturnType, "contents");
+
+                Type entry = assembly.GetType("AdvancedUI.Prototype.Entry", true);
+                Type part = assembly.GetType("AdvancedUI.Prototype.Part", true);
+                createEntry = entry.GetConstructor(Type.EmptyTypes) ?? throw new MissingMethodException(entry.FullName, ".ctor");
+                createPart = part.GetConstructor(Type.EmptyTypes) ?? throw new MissingMethodException(part.FullName, ".ctor");
+                entryFields = BindFields(entry, "id", "kind", "current", "max", "unit", "contentName", "note", "provider", "parts");
+                partFields = BindFields(part, "id", "name", "amount", "percent");
+
+                postfix = RequireMethod(typeof(AdvancedUIGasTooltip), nameof(AppendGasContents), BindingFlags.NonPublic);
+                harmony.Patch(readItem, postfix: new HarmonyMethod(postfix));
+                GasStorage.Changed += Invalidate;
+            }
+            internal bool IsAvailable() => available();
+            
+            /** UI */
+            internal void Append(GameItem item, object data)
+            {
+                int capacity = GasStorage.GetCapacity(item); // 总容量
+                if (capacity <= 0 || data == null) return;
+
+                (string Id, int Amount)[] parts = GasStorage.GetContents(item).ToArray(); // 成分量
+                double total = parts.Sum(part => (double)part.Amount); // 总成分量
+                
+                string contents = parts.Length == 1 ? GasSamples.GetGasName(parts[0].Id) : MachineContent.Text(
+                    parts.Length == 0 ? "gas_contents_empty" : "gas_contents_mixture"); // 名称设定
+
+                // 绘制
+                object entry = createEntry.Invoke(null); // 创建记录
+                entryFields["id"].SetValue(entry, ContentsId + ".volume"); // 设id
+                entryFields["kind"].SetValue(entry, "liquid"); // 显示类型 白嫖流体类
+                entryFields["current"].SetValue(entry, total / 1_000d); // 已装体积 -> 总成分量
+                entryFields["max"].SetValue(entry, capacity / 1_000d); // 总容量
+                entryFields["unit"].SetValue(entry, "mL"); // 单位
+                entryFields["contentName"].SetValue(entry, contents); // 名称
+                entryFields["note"].SetValue(entry, "native-component"); // 成分标记
+                entryFields["provider"].SetValue(entry, ContentsId); // 来源？
+                // 要是有链式调用就好了？
+
+                // 遍历显示成分
+                IList componentRows = (IList)entryFields["parts"].GetValue(entry);
+                foreach ((string Id, int Amount) part in parts)
+                {
+                    object row = createPart.Invoke(null);// 创建行
+                    partFields["id"].SetValue(row, part.Id);
+                    partFields["name"].SetValue(row, GasSamples.GetGasName(part.Id));
+                    partFields["amount"].SetValue(row, part.Amount / 1_000d);
+                    partFields["percent"].SetValue(row, part.Amount / total * 100d);
+                    componentRows.Add(row);
+                }
+
+                ((IList)itemContents.GetValue(data)).Add(entry); // 添加记录
+            }
+
+            // ---- 一些反射 ----
+            private static MethodInfo RequireMethod(Type type, string name, BindingFlags visibility = BindingFlags.Public) =>
+                type.GetMethod(name, visibility | BindingFlags.Static) ??
+                throw new MissingMethodException(type.FullName, name);
+            private static FieldInfo RequireField(Type type, string name) =>
+                type.GetField(name, BindingFlags.Public | BindingFlags.Instance) ??
+                throw new MissingFieldException(type.FullName, name);
+            private static Dictionary<string, FieldInfo> BindFields(Type type, params string[] names) =>
+                names.ToDictionary(name => name, name => RequireField(type, name), StringComparer.Ordinal);
+
+            /** 刷新缓存 */
+            private void Invalidate(GameItem item)
+            {
+                if (IsAvailable()) invalidate(item);
+            }
+            public void Dispose()
+            {
+                GasStorage.Changed -= Invalidate;
+                harmony.Unpatch(readItem, postfix);
+            }
+        }
+    }
+}
