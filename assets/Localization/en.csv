@@ -1,0 +1,37 @@
+sorter_name,Sorting Machine
+sorter_description,Sorts one piece of junk per night into shredded plastic or chlorinated plastic with equal probability.
+sorter_debug_spawn,Spawn Sorting Machine
+shredded_plastic_name,Shredded Plastic
+chlorinated_plastic_name,Chlorinated Plastic
+machine_item_input,Item Input
+machine_liquid_input,Liquid Input
+machine_gas_input,Gas Input
+machine_item_output,Item Output
+machine_liquid_output,Liquid Output
+machine_gas_output,Gas Output
+machine_status,Status
+machine_waiting,Waiting for next cycle
+machine_missing_input,Missing input
+machine_no_power,No power ({0}/{1})
+machine_processing,Processing ({0}/{1})
+machine_blocked,Output blocked
+machine_finished,Batch complete
+gas_nitrogen_name,Nitrogen
+gas_oxygen_name,Oxygen
+gas_sample_pack_name,Sample Gas Pack
+gas_sample_pack_description,Drag this pack onto another gas pack to transfer gas. Different gases mix in the receiving pack.
+gas_contents_amount,{0} {1:0.###} mL
+gas_contents_volume,Fill {0:0.###}/{1:0.###} mL
+gas_sample_spawn,Spawn Gas Transfer Test Kit
+gas_contents_empty,Empty
+gas_contents_mixture,Mixed gas
+example_plastic_name,Sample Plastic Block
+example_amber_liquid_name,Amber Sample Liquid
+example_blue_liquid_name,Blue Sample Liquid
+example_amber_pack_name,Amber Sample Liquid Pack
+example_blue_pack_name,Blue Sample Liquid Pack
+example_nitrogen_pack_name,Nitrogen Sample Pack
+example_oxygen_pack_name,Oxygen Sample Pack
+example_liquid_pack_description,Drag this reusable pack onto another liquid container to transfer its contents.
+example_spawn,Spawn Item and Fluid Examples
+gas_tank_name,Middle Gas Tank

@@ -31,6 +31,7 @@ namespace MoreChemicalExpansions
             if (!ReferenceEquals(mod.Instance, this)) return;
             
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
+            Examples.PrepareTankSprites(mod);
             Examples.RegisterLiquids();
             ChemLiquid.RegisterAllLiquidBit();
             ChemRecipe.RegisterVanillaRecipes();

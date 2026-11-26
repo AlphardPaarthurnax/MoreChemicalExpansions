@@ -1,5 +1,6 @@
 ﻿using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.core.gas;
+using MoreChemicalExpansions.core.items;
 using static MoreChemicalExpansions.machines.MachineContent;
 
 namespace MoreChemicalExpansions
@@ -18,6 +19,22 @@ namespace MoreChemicalExpansions
         private const string GasSamplePackId = ModId + ".gas_sample_pack";
         private const int PackCapacityMl = 100;
         private const int SampleAmount = 50_000; // 微升
+        private static readonly BaseGasTank Tank = new GasTank();
+
+        private sealed class GasTank : BaseGasTank
+        {
+            internal GasTank() : base(
+                ModId + ".gas_tank",
+                (1, 4),
+                (32, 128),
+                "gas",
+                150_000_000,
+                () => Text("gas_tank_name"))
+            {
+            }
+        }
+
+        internal static void PrepareTankSprites(LoadedMod mod) => Tank.PrepareSprites(mod);
 
         internal static void RegisterLiquids()
         {
@@ -41,12 +58,13 @@ namespace MoreChemicalExpansions
 
         internal static void RegisterItems(ModItemDirectory directory)
         {
-            Register(directory, SampleItemId, CreateSampleItem);
-            Register(directory, AmberPackId, () => CreateLiquidPack(AmberPackId, "example_amber_pack_name", AmberLiquidId));
-            Register(directory, BluePackId, () => CreateLiquidPack(BluePackId, "example_blue_pack_name", BlueLiquidId));
-            Register(directory, NitrogenPackId, () => CreateGasPack(NitrogenPackId, "example_nitrogen_pack_name", NitrogenId));
-            Register(directory, OxygenPackId, () => CreateGasPack(OxygenPackId, "example_oxygen_pack_name", OxygenId));
-            Register(directory, GasSamplePackId, () => CreateGasPack(GasSamplePackId, "gas_sample_pack_name"));
+            ItemRegistry.Register(directory, SampleItemId, CreateSampleItem);
+            ItemRegistry.Register(directory, AmberPackId, () => CreateLiquidPack(AmberPackId, "example_amber_pack_name", AmberLiquidId));
+            ItemRegistry.Register(directory, BluePackId, () => CreateLiquidPack(BluePackId, "example_blue_pack_name", BlueLiquidId));
+            ItemRegistry.Register(directory, NitrogenPackId, () => CreateGasPack(NitrogenPackId, "example_nitrogen_pack_name", NitrogenId));
+            ItemRegistry.Register(directory, OxygenPackId, () => CreateGasPack(OxygenPackId, "example_oxygen_pack_name", OxygenId));
+            ItemRegistry.Register(directory, GasSamplePackId, () => CreateGasPack(GasSamplePackId, "gas_sample_pack_name"));
+            Tank.Register(directory, ModId, ModName);
         }
 
         private static GameItem CreateSampleItem()
@@ -72,8 +90,8 @@ namespace MoreChemicalExpansions
         private static GameItem CreateGasPack(string id, string nameKey, string gasId = null)
         {
             GameItem pack = CreatePack(id, nameKey, "gas_sample_pack_description");
-            GasStorage.SetCapacity(pack, PackCapacityMl * 1_000);
-            if (gasId != null) GasStorage.SetAmount(pack, gasId, SampleAmount);
+            GasStorage.SetCapacity(pack, 10_000_000);
+            if (gasId != null) GasStorage.SetAmount(pack, gasId, 10_000_000);
             return pack;
         }
 

@@ -44,7 +44,9 @@
     <Compile Include="core\gas\AdvancedUIGasTooltip.cs" />
     <Compile Include="core\gas\Gas.cs" />
     <Compile Include="core\gas\GasStorage.cs" />
+    <Compile Include="core\gas\BaseGasTank.cs" />
     <Compile Include="core\gas\GasTooltip.cs" />
+    <Compile Include="core\items\ItemRegistry.cs" />
     <Compile Include="Examples.cs" />
     <Compile Include="machines\MachineContent.cs" />
     <Compile Include="machines\RecipeMachine.cs" />
@@ -52,7 +54,6 @@
     <Compile Include="machines\RecipeMachine.Recipe.cs" />
     <Compile Include="machines\SortingMachine.cs" />
     <Compile Include="MoreChemicalExpansions.cs" />
-    <Folder Include="assets\Textures\" />
     <Folder Include="assets\Sounds\" />
     <Content Include="assets\**\*">
       <TargetPath>%(RecursiveDir)%(Filename)%(Extension)</TargetPath>

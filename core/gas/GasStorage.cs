@@ -28,6 +28,7 @@ namespace MoreChemicalExpansions.core.gas
             item.canThisTargetItemFunc += CanTransfer;
             item.onThisTargetItemFunc -= Transfer;
             item.onThisTargetItemFunc += Transfer;
+            RefreshContentsSprite(item);
             Changed?.Invoke(item);
         }
         /** 获取单种气体体积 */
@@ -77,7 +78,14 @@ namespace MoreChemicalExpansions.core.gas
                 throw new ArgumentOutOfRangeException(nameof(amount));
 
             SetTagAmount(item, tag, amount);
+            RefreshContentsSprite(item);
             Changed?.Invoke(item);
+        }
+
+        private static void RefreshContentsSprite(GameItem item)
+        {
+            if (item is GameItemElement element && item.getItemSpriteModifierForItemFunc != null)
+                element.HandleInnateModSprite();
         }
         /** 两个容器可以转移气体 */
         private static bool CanTransfer(GameItem source, GameItem target) =>

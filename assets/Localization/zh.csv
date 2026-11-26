@@ -1,0 +1,37 @@
+sorter_name,分选机
+sorter_description,每晚分选一件垃圾，等概率产出碎塑料或含氯塑料。
+sorter_debug_spawn,生成分选机
+shredded_plastic_name,碎塑料
+chlorinated_plastic_name,含氯塑料
+machine_item_input,物品输入
+machine_liquid_input,流体输入
+machine_gas_input,气体输入
+machine_item_output,物品输出
+machine_liquid_output,流体输出
+machine_gas_output,气体输出
+machine_status,状态
+machine_waiting,等待下个周期
+machine_missing_input,缺少原料
+machine_no_power,电量不足（{0}/{1}）
+machine_processing,加工中（{0}/{1}）
+machine_blocked,出料受阻
+machine_finished,加工完成
+gas_nitrogen_name,氮气
+gas_oxygen_name,氧气
+gas_sample_pack_name,样例气体包
+gas_sample_pack_description,拖到另一个气体包上即可转移气体。不同气体会在目标包内混合。
+gas_contents_amount,{0} {1:0.###} 毫升
+gas_contents_volume,已装 {0:0.###}/{1:0.###} 毫升
+gas_sample_spawn,生成气体转移测试套件
+gas_contents_empty,空
+gas_contents_mixture,混合气体
+example_plastic_name,样例塑料块
+example_amber_liquid_name,琥珀色样液
+example_blue_liquid_name,蓝色样液
+example_amber_pack_name,琥珀色样液包
+example_blue_pack_name,蓝色样液包
+example_nitrogen_pack_name,氮气样例包
+example_oxygen_pack_name,氧气样例包
+example_liquid_pack_description,可重复使用的样液包。拖到另一个流体容器上即可转移液体。
+example_spawn,生成物品及流体气体范例
+gas_tank_name,中型气罐
