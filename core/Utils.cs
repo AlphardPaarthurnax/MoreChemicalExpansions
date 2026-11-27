@@ -23,6 +23,12 @@ namespace MoreChemicalExpansions.core
             }
             return result;
         }
+        public static int SimRandom(float probability, int amount)
+        {
+            float randomFactor =  UnityEngine.Random.value * 2f - 1f;
+            float probabilityFactor = randomFactor * 0.1f * probability + probability;
+            return (int)Math.Floor(amount * probabilityFactor);
+        }
         public static MachineRecipe.MaterialKind GetMaterialKind(int uid)
         {
             if (uid > 0 && uid < ChemLiquid.Offset) return MachineRecipe.MaterialKind.Gas;

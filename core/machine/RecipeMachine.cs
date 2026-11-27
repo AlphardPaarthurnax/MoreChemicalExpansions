@@ -56,6 +56,21 @@ namespace MoreChemicalExpansions.core.machine
             gasSlots.Add(id, (index, gasSlot));
             return this;
         }
+        public GameGridInventory getItemSlot(string id)
+        {
+            if (itemSlots.ContainsKey(id)) return itemSlots[id].inventory;
+            return null;
+        }
+        public GameSlotInventory getLiquidSlot(string id)
+        {
+            if (liquidSlots.ContainsKey(id)) return liquidSlots[id].inventory;
+            return null;
+        }
+        public GameSlotInventory getGasSlot(string id)
+        {
+            if (gasSlots.ContainsKey(id)) return gasSlots[id].inventory;
+            return null;
+        }
         
         Dictionary<string, Dictionary<int, int>> itemInventory = new Dictionary<string, Dictionary<int, int>>();
         public void getInventory()
