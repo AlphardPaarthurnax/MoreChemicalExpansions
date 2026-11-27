@@ -7,7 +7,7 @@ namespace MoreChemicalExpansions.core.gas
             int capacity = GasStorage.GetCapacity(item);
             if (capacity <= 0 || AdvancedUIGasTooltip.IsActive) return;
 
-            foreach (var part in GasStorage.GetContents(item))
+            foreach ((string Id, int Amount) part in GasStorage.GetContents(item))
                 tooltip.AddLine(Utils.Text("gas_contents_amount", Gas.GetGasName(part.Id), part.Amount / 1_000d));
 
             double used = (capacity - GasStorage.GetFreeCapacity(item)) / 1_000d;

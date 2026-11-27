@@ -124,7 +124,7 @@ namespace MoreChemicalExpansions.core.machine
                 {
                     if (item == null) continue;
 
-                    foreach (var gas in GasStorage.GetContents(item))
+                    foreach ((string Id, int Amount) gas in GasStorage.GetContents(item))
                     {
                         int id = Gas.getIDfromStringId(gas.Id);
                         if (id == -1) continue;

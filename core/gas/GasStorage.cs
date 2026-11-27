@@ -54,7 +54,7 @@ namespace MoreChemicalExpansions.core.gas
         private static int GetTotal(GameItem item)
         {
             int total = 0;
-            foreach (var entry in item.state.dict)
+            foreach (KeyValuePair<string, TagState> entry in item.state.dict)
             {
                 if (IsGasTag(entry.Key))
                     total += entry.Value.GetInt();

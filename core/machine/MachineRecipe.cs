@@ -61,9 +61,12 @@ namespace MoreChemicalExpansions.core.machine
             }
         }
 
-        public bool matchRecipe(Dictionary<string, Dictionary<string, int>> inventory)
+        public bool matchRecipe(Dictionary<string, Dictionary<int, int>> inventory)
         {
-            
+            foreach ((string slot, int id, int amount, float probability) material in materials)
+            {
+                
+            }
         }
         
         
