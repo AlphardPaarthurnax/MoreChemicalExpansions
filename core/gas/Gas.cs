@@ -9,13 +9,14 @@ namespace MoreChemicalExpansions.core.gas
         private static readonly List<Gas> gases = new List<Gas>();
         private static readonly Dictionary<string, int> indexByGasId = new Dictionary<string, int>(StringComparer.Ordinal);
         private static bool registrationLocked;
-        public const int Offset = 1;
         private readonly Func<string> getDisplayName;
         public string id { get; }
         public string tag { get; }
         public string color { get; }
         public string displayName => getDisplayName?.Invoke() ?? id;
-        
+        public static int getIDfromUID(int uid) => uid - 1;
+        public static int getUIDfromID(int id) => id + 1;
+        public static Gas getGasfromID(int id) => gases[id];
         /** <para>容器中TagSystem承载数值</para>
          * <para>因此有Tag MCE_GAS_CAPACITY 标志其为气体容器且记录大小</para>
          * <para>气体为容器所携带的Tag-数量</para>
@@ -52,10 +53,6 @@ namespace MoreChemicalExpansions.core.gas
         {
             return GetGasFromId(gasId)?.tag;
         }
-
-        public static int getUID()
-        {
-            
-        }
+        public static void endRegisterPhase() { registrationLocked = true; }
     }
 }

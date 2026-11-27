@@ -27,6 +27,7 @@ namespace MoreChemicalExpansions
             ModHook.OnModItemDirectoryInit -= Examples.RegisterItems;
             ModHook.OnCreateTooltipLate -= GasTooltip.Append;
             AdvancedUIGasTooltip.Unregister();
+            
             ModHelper.RemoveDebugFunctions(MachineContent.ModId);
         }
         

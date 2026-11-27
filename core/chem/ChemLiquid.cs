@@ -16,7 +16,9 @@ namespace MoreChemicalExpansions.core.chem
         private static bool registerLocked = false;
         public static int LiquidCount => liquids.Count;
         public static int Offset { get; internal set; }
-        
+        public static int getIDfromUID(int uid) => uid-Offset;
+        public static int getUIDfromID(int id) => id+Offset;
+        public static Liquid getLiquidfromID(int id) => liquids[id];
         /** 流体注册 */
         public static bool RegisterLiquid(Liquid liquid, string color, int? colorMultiplier = null) {
             if (registerLocked ||
