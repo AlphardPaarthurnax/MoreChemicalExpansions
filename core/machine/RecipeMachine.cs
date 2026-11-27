@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.core.gas;
+using MoreChemicalExpansions.core.items;
 
 namespace MoreChemicalExpansions.core.machine
 {
@@ -56,15 +57,15 @@ namespace MoreChemicalExpansions.core.machine
             return this;
         }
         
-        Dictionary<string, Dictionary<string, int>> itemInventory = new Dictionary<string, Dictionary<string, int>>();
+        Dictionary<string, Dictionary<int, int>> itemInventory = new Dictionary<string, Dictionary<int, int>>();
         public void getInventory()
         {
             foreach (KeyValuePair<string, (int index, GameGridInventory inventory)> slot in itemSlots)
             {
-                itemInventory.TryGetValue(slot.Key, out Dictionary<string, int> inventory);
+                itemInventory.TryGetValue(slot.Key, out Dictionary<int, int> inventory);
                 if (inventory == null)
                 {
-                    inventory = new Dictionary<string, int>();
+                    inventory = new Dictionary<int, int>();
                     itemInventory.Add(slot.Key, inventory);
                 }
                 inventory.Clear();
@@ -73,17 +74,19 @@ namespace MoreChemicalExpansions.core.machine
                 foreach (GameItem item in slot.Value.inventory.childItems)
                 {
                     if (item == null) continue;
-
-                    inventory.TryGetValue(item.identifier, out int amount);
-                    inventory[item.identifier] = amount + item.unitCount;
+                    int id = ItemRegistry.getIndexfromItemId(item.identifier);
+                    if (id == -1) continue;
+                    
+                    inventory.TryGetValue(ItemRegistry.getUIDfromID(id), out int amount);
+                    inventory[ItemRegistry.getUIDfromID(id)] = amount + item.unitCount;
                 }
             }
             foreach (KeyValuePair<string, (int index, GameSlotInventory inventory)> slot in liquidSlots)
             {
-                itemInventory.TryGetValue(slot.Key, out Dictionary<string, int> inventory);
+                itemInventory.TryGetValue(slot.Key, out Dictionary<int, int> inventory);
                 if (inventory == null)
                 {
-                    inventory = new Dictionary<string, int>();
+                    inventory = new Dictionary<int, int>();
                     itemInventory.Add(slot.Key, inventory);
                 }
                 inventory.Clear();
@@ -101,18 +104,17 @@ namespace MoreChemicalExpansions.core.machine
                         int amount = part.Value.GetInt();
                         if (amount <= 0) continue;
 
-                        string liquidId = ChemLiquid.GetLiquidById(liquidIndex).identifier;
-                        inventory.TryGetValue(liquidId, out int total);
-                        inventory[liquidId] = total + amount;
+                        inventory.TryGetValue(ChemLiquid.getUIDfromID(liquidIndex), out int total);
+                        inventory[ChemLiquid.getUIDfromID(liquidIndex)] = total + amount;
                     }
                 }
             }
             foreach (KeyValuePair<string, (int index, GameSlotInventory inventory)> slot in gasSlots)
             {
-                itemInventory.TryGetValue(slot.Key, out Dictionary<string, int> inventory);
+                itemInventory.TryGetValue(slot.Key, out Dictionary<int, int> inventory);
                 if (inventory == null)
                 {
-                    inventory = new Dictionary<string, int>();
+                    inventory = new Dictionary<int, int>();
                     itemInventory.Add(slot.Key, inventory);
                 }
                 inventory.Clear();
@@ -124,8 +126,10 @@ namespace MoreChemicalExpansions.core.machine
 
                     foreach (var gas in GasStorage.GetContents(item))
                     {
-                        inventory.TryGetValue(gas.Id, out int total);
-                        inventory[gas.Id] = total + gas.Amount;
+                        int id = Gas.getIDfromStringId(gas.Id);
+                        if (id == -1) continue;
+                        inventory.TryGetValue(Gas.getUIDfromID(id), out int total);
+                        inventory[Gas.getUIDfromID(id)] = total + gas.Amount;
                     }
                 }
             }

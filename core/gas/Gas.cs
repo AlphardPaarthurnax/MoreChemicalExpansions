@@ -18,6 +18,11 @@ namespace MoreChemicalExpansions.core.gas
         public static int getIDfromUID(int uid) => uid - 1;
         public static int getUIDfromID(int id) => id + 1;
         public static Gas getGasfromID(int id) => gases[id];
+        public static int getIDfromStringId(string id)
+        {
+            if (!indexByGasId.ContainsKey(id.ToUpperInvariant())) return -1;
+            return indexByGasId[id.ToUpperInvariant()];
+        }
         /** <para>容器中TagSystem承载数值</para>
          * <para>因此有Tag MCE_GAS_CAPACITY 标志其为气体容器且记录大小</para>
          * <para>气体为容器所携带的Tag-数量</para>

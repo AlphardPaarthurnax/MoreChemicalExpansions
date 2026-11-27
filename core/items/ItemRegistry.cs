@@ -11,7 +11,12 @@ namespace MoreChemicalExpansions.core.items
         public static int getIDfromUID(int uid) => uid-Offset;
         public static int getUIDfromID(int id) => id+Offset;
         public static GameItem getGameItemfromID(int id) => DirectoryMaster.Item(items[id]);
-        public static int getIndexfromItemId(string id) => indexByItemId[id];
+
+        public static int getIndexfromItemId(string id)
+        {
+            if (!indexByItemId.ContainsKey(id)) return -1;
+            return indexByItemId[id];
+        }
         public static bool Register(ModItemDirectory directory, string id, Func<GameItem> factory)
         {
             if (!DirectoryMaster.Has<GameItem>(id) && directory.Add(id, factory))

@@ -1,4 +1,9 @@
-﻿namespace MoreChemicalExpansions.core
+﻿using System;
+using MoreChemicalExpansions.core.chem;
+using MoreChemicalExpansions.core.items;
+using MoreChemicalExpansions.core.machine;
+
+namespace MoreChemicalExpansions.core
 {
     public static class Utils
     {
@@ -17,6 +22,13 @@
                 if (UnityEngine.Random.value < probability) result++;
             }
             return result;
+        }
+        public static MachineRecipe.MaterialKind GetMaterialKind(int uid)
+        {
+            if (uid > 0 && uid < ChemLiquid.Offset) return MachineRecipe.MaterialKind.Gas;
+            if (uid >= ChemLiquid.Offset && uid < ItemRegistry.Offset) return MachineRecipe.MaterialKind.Liquid;
+            if (uid >= ItemRegistry.Offset) return MachineRecipe.MaterialKind.Item;
+            return MachineRecipe.MaterialKind.ERROR;
         }
     }
 }
