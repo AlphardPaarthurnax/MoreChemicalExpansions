@@ -9,6 +9,7 @@ namespace MoreChemicalExpansions.core.gas
         private static readonly List<Gas> gases = new List<Gas>();
         private static readonly Dictionary<string, int> indexByGasId = new Dictionary<string, int>(StringComparer.Ordinal);
         private static bool registrationLocked;
+        internal static int GasCount => gases.Count;
         private readonly Func<string> getDisplayName;
         public string id { get; }
         public string tag { get; }

@@ -25,11 +25,7 @@ namespace MoreChemicalExpansions.core.machine
             this.workload = workload;
             this.priority = priority;
             this.materials = materials;
-            this.outcomes = outcomes;
-
-            new MachineRecipe("id", 1, 10, 
-                new[] { ("a", MaterialKind.Item, "a", 10, 1.1f) },
-                new[] { ("a", MaterialKind.Item, "a", 10, 1.1f) });
+            this.outcomes = outcomes; 
         }
 
         public bool matchRecipe(Dictionary<string, Dictionary<string, int>> inventory)
