@@ -2,6 +2,7 @@
 using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.core.gas;
 using MoreChemicalExpansions.core.items;
+using MoreChemicalExpansions.machines;
 
 namespace MoreChemicalExpansions
 {
@@ -65,6 +66,16 @@ namespace MoreChemicalExpansions
             ItemRegistry.Register(directory, OxygenPackId, () => CreateGasPack(OxygenPackId, "example_oxygen_pack_name", OxygenId));
             ItemRegistry.Register(directory, GasSamplePackId, () => CreateGasPack(GasSamplePackId, "gas_sample_pack_name"));
             Tank.Register(directory, Utils.ModId, Utils.ModName);
+            
+            ItemRegistry.Register(directory, SortingMachine.ShreddedPlasticId, () => CreatePlastic(
+                SortingMachine.ShreddedPlasticId, "shredded_plastic_name",
+                "Items/items_material", "printer_plastic"));
+
+            ItemRegistry.Register(directory, SortingMachine.ChlorinatedPlasticId, () => CreatePlastic(
+                SortingMachine.ChlorinatedPlasticId, "chlorinated_plastic_name",
+                "Items/items_container", "bag"));
+
+            ItemRegistry.Register(directory, SortingMachine.ItemId, SortingMachine.Create);
         }
 
         private static GameItem CreateSampleItem()
@@ -72,6 +83,18 @@ namespace MoreChemicalExpansions
             GameItem item = ItemDirectory.CreateEmptyItem(SampleItemId);
             item.SetSpriteAndShape("Items/items_material", "printer_plastic");
             item.name = Utils.Text("example_plastic_name");
+            item.SetGameItemType("MATERIAL");
+            item.SetGameItemType("BASIC_MATERIAL");
+            AudioHelper.InitSoftPlasticItem(item);
+            ModHelper.SetSource(item, Utils.ModId, Utils.ModName);
+            return item;
+        }
+        
+        private static GameItem CreatePlastic(string id, string nameKey, string atlas, string sprite)
+        {
+            GameItem item = ItemDirectory.CreateEmptyItem(id);
+            item.SetSpriteAndShape(atlas, sprite);
+            item.name = Utils.Text(nameKey);
             item.SetGameItemType("MATERIAL");
             item.SetGameItemType("BASIC_MATERIAL");
             AudioHelper.InitSoftPlasticItem(item);

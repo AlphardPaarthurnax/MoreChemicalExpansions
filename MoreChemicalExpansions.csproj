@@ -36,6 +36,9 @@
       <Private>false</Private>
     </Reference>
     <None Include="GameDir.txt" />
+    <None Include="release\workshop-description.txt" />
+    <None Include="release\workshop-changenote.txt" />
+    <None Include="release\desc.txt" />
     <Compile Include="core\chem\BaseRecipe.cs" />
     <Compile Include="core\chem\ChemLiquid.cs" />
     <Compile Include="core\chem\ChemRecipe.cs" />
@@ -50,6 +53,7 @@
     <Compile Include="core\machine\RecipeMachine.cs" />
     <Compile Include="core\Utils.cs" />
     <Compile Include="Examples.cs" />
+    <Compile Include="machines\SortingMachine.cs" />
     <Compile Include="MoreChemicalExpansions.cs" />
     <Folder Include="assets\Sounds\" />
     <Content Include="assets\**\*">
@@ -62,7 +66,7 @@
     <Error Condition="'$(GameDir)' == '' or !Exists('$(GameDir)\Probably Stolen.exe') or !Exists('$(GameManaged)\Assembly-CSharp.dll')"
            Text="在工程根目录的 GameDir.txt 中填写包含 Probably Stolen.exe 的游戏安装目录。" />
   </Target>
-  <Target Name="Deploy" DependsOnTargets="Build">
+  <Target Name="ResolveModDeployDirectory">
     <XmlPeek XmlInputPath="$(MSBuildProjectDirectory)\assets\manifest.xml" Query="/Manifest/ID/text()">
       <Output TaskParameter="Result" PropertyName="ModId" />
     </XmlPeek>
@@ -70,9 +74,14 @@
     <PropertyGroup>
       <ModDir>$(GameDir)\Mods\$(ModId)</ModDir>
     </PropertyGroup>
+  </Target>
+  <Target Name="CopyModFiles" DependsOnTargets="Build">
+    <Error Condition="'$(ModDir)' == ''" Text="Set ModDir to the destination for the mod files." />
     <MakeDir Directories="$(ModDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModDir)" />
     <Copy SourceFiles="@(Content)" DestinationFiles="@(Content->'$(ModDir)\%(TargetPath)')" />
+  </Target>
+  <Target Name="Deploy" DependsOnTargets="Build;ResolveModDeployDirectory;CopyModFiles">
     <Message Text="Deployed $(ModId) to $(ModDir)" Importance="high" />
   </Target>
 </Project>

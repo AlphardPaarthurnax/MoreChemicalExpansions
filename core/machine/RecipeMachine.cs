@@ -18,6 +18,7 @@ namespace MoreChemicalExpansions.core.machine
         private readonly int powerPerCycle;
         private readonly int workPerCycle;
         private readonly List<MachineRecipe> machineRecipe = new List<MachineRecipe>();
+        private bool repeatUntilBlocked = false;
         
         public RecipeMachine(int powerPerCycle, int workPerCycle)
         {
@@ -28,11 +29,12 @@ namespace MoreChemicalExpansions.core.machine
             
             if (powerPerCycle != 0) Battery = new GameSlotInventory();
         }
-        public void RegisterRecipes(MachineRecipe recipe)
+        public RecipeMachine RegisterRecipes(MachineRecipe recipe)
         {
-            if (machineRecipe.Contains(recipe)) return;
+            if (machineRecipe.Contains(recipe)) return this;
             int index = machineRecipe.FindIndex(existing => existing.priority < recipe.priority);
             machineRecipe.Insert(index < 0 ? machineRecipe.Count : index, recipe);
+            return this;
         }
 
         // -----  Slot  -----
@@ -188,7 +190,11 @@ namespace MoreChemicalExpansions.core.machine
             customPanels.Add((index, panel));
             return this;
         }
-        
+        public RecipeMachine canRepeatUntilBlocked(bool b)
+        {
+            repeatUntilBlocked = b;
+            return this;
+        }
         protected GameItem OnCreateItem(string id, string name, string description, string atlas, string sprite)
         {
             GameItem machine = ItemDirectory.CreateEmptyItem(id);
@@ -216,7 +222,14 @@ namespace MoreChemicalExpansions.core.machine
         }
         private void Advance(GameItem machine)
         {
+            while (RunRecipe(machine) && repeatUntilBlocked) { }
+        }
+        private bool RunRecipe(GameItem machine)
+        {
             getInventory();
+            if (Battery != null && (Battery.childItem == null ||
+                                    !PowerHelper.CanDrawPowerSource(Battery.childItem,
+                                        MachineryHelper.GetMachinePowerUsage(machine)))) return false;
             string activeId = machine.state.GetTag(RecipeTag).GetString();
             if (!string.IsNullOrEmpty(activeId))
             {
@@ -224,37 +237,31 @@ namespace MoreChemicalExpansions.core.machine
                 bool matches = activeRecipe != null && activeRecipe.matchRecipe(itemInventory);
                 if (matches)
                 {
-                    if (Battery != null && !MachineHelper.TryDrawCyclePower(machine, Battery)) return;
-
                     int progress = machine.state.GetTag(ProgressTag).GetInt() + workPerCycle;
                     machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(progress), true);
-                    if (progress < activeRecipe.workload || !activeRecipe.Process(this)) return;
+                    if (progress < activeRecipe.workload) return true;
+                    if(!activeRecipe.Process(this)) return false;
                 }
 
                 machine.ModifyTag(RecipeTag, tag => tag.Enable().SetString(string.Empty), true);
                 machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(0), true);
-                if (matches) return;
+                if (matches) return Battery == null || MachineHelper.TryDrawCyclePower(machine, Battery);
             }
 
-            bool powerPaid = Battery == null;
             foreach (MachineRecipe recipe in machineRecipe)
             {
                 if (!recipe.matchRecipe(itemInventory)) continue;
-                if (!powerPaid)
-                {
-                    if (!MachineHelper.TryDrawCyclePower(machine, Battery)) return;
-                    powerPaid = true;
-                }
                 if (workPerCycle >= recipe.workload)
                 {
-                    if (recipe.Process(this)) return;
-                    continue;
+                    if (!recipe.Process(this)) continue;
+                    return Battery == null || MachineHelper.TryDrawCyclePower(machine, Battery);
                 }
                 machine.ModifyTag(RecipeTag, tag => tag.Enable().SetString(recipe.id), true);
                 machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(workPerCycle), true);
-                return;
+                return false;
             }
+            
+            return false;
         }
-        
     }
 }

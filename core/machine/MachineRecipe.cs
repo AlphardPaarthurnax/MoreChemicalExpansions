@@ -17,6 +17,8 @@ namespace MoreChemicalExpansions.core.machine
         private readonly List<(string slot, int id, int amount, float probability)> outcomes =  new List<(string slot, int id, int amount, float probability)>();
         private Func<Dictionary<string, Dictionary<int, int>>, bool> matcher;
         private Func<RecipeMachine, bool> process;
+        public delegate void RandomRule(out List<(string slot, int id, int amount)> pMaterials, out List<(string slot, int id, int amount)> pOutcomes);
+        private RandomRule randomRule;
         
         public MachineRecipe(string id, int priority, int workload, 
             (string slot, MaterialKind kind, string id, int amount, float probability)[] materials, 
@@ -72,6 +74,11 @@ namespace MoreChemicalExpansions.core.machine
             this.process = process;
             return this;
         }
+        public MachineRecipe setRandomRule(RandomRule randomRule)
+        {
+            this.randomRule = randomRule;
+            return this;
+        }
         public bool matchRecipe(Dictionary<string, Dictionary<int, int>> inventory)
         {
             if (matcher != null)
@@ -86,16 +93,16 @@ namespace MoreChemicalExpansions.core.machine
             }
             return true;
         }
-        public bool Process(RecipeMachine machine)
+        public void Random(out List<(string slot, int id, int amount)> pMaterials, out List<(string slot, int id, int amount)> pOutcomes)
         {
-            if (process != null)
+            if (randomRule != null)
             {
-                return process(machine);
+                randomRule(out pMaterials, out pOutcomes);
+                return;
             }
-
-            // ---- 实际消耗产出 ----
-            List<(string slot, int id, int amount)> pMaterials = new List<(string slot, int id, int amount)>();
-            List<(string slot, int id, int amount)> pOutcomes =  new List<(string slot, int id, int amount)>();
+            
+            pMaterials = new List<(string slot, int id, int amount)>();
+            pOutcomes =  new List<(string slot, int id, int amount)>();
             
             foreach ((string slot, int id, int amount, float probability) material in materials)
             {
@@ -117,6 +124,17 @@ namespace MoreChemicalExpansions.core.machine
                     pOutcomes.Add((outcome.slot, outcome.id, outcome.amount));
                 }
             }
+        }
+        public bool Process(RecipeMachine machine)
+        {
+            if (process != null)
+            {
+                return process(machine);
+            }
+            // ---- 实际消耗产出 ----
+            List<(string slot, int id, int amount)> pMaterials = new List<(string slot, int id, int amount)>();
+            List<(string slot, int id, int amount)> pOutcomes =  new List<(string slot, int id, int amount)>();
+            Random(out pMaterials, out pOutcomes);
             
             // ---- 剩余空间 ----
             Dictionary<string, int> needLiquidSpace =  new Dictionary<string, int>();
@@ -138,6 +156,7 @@ namespace MoreChemicalExpansions.core.machine
                         needGasSpace[material.slot] = spaceG - material.amount;
                         break;
                     case MaterialKind.Item:
+                        // 移动消耗
                         GameGridInventory itemSlot = machine.getItemSlot(material.slot);
                         if (!tempItemSpace.TryGetValue(material.slot, out GameGridInventory spaceI))
                         {
@@ -180,6 +199,7 @@ namespace MoreChemicalExpansions.core.machine
                         needGasSpace[outcome.slot] = spaceG + outcome.amount;
                         break;
                     case MaterialKind.Item:
+                        // 添加产出
                         GameGridInventory itemSlot = machine.getItemSlot(outcome.slot);
                         int amount = outcome.amount;
                         while (amount > 0)
@@ -244,6 +264,7 @@ namespace MoreChemicalExpansions.core.machine
                         break;
                 }
             }
+            // 流体气体空间
             foreach (KeyValuePair<string, int> slot in needLiquidSpace)
             {
                 if (machine.getLiquidSlot(slot.Key) == null ||
@@ -314,7 +335,7 @@ namespace MoreChemicalExpansions.core.machine
                     return false;
                 }
             }
-
+            // 流体气体修改
             foreach ((string slot, int id, int amount) material in pMaterials)
             {
                 if (Utils.GetMaterialKind(material.id) == MaterialKind.Liquid)
@@ -353,6 +374,7 @@ namespace MoreChemicalExpansions.core.machine
                     GasStorage.SetAmount(container, gas.id, amount);
                 }
             }
+            // 释放空间
             foreach (GameGridInventory tempSlot in tempItemSpace.Values)
             {
                 foreach (GameItem item in tempSlot.childItems.ToArray())
