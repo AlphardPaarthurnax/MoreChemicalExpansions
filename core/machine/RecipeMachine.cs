@@ -7,6 +7,9 @@ namespace MoreChemicalExpansions.core.machine
 {
     public class RecipeMachine
     {
+        private const string RecipeTag = "MCE_MACHINE_RECIPE";
+        private const string ProgressTag = "MCE_MACHINE_PROGRESS";
+
         private readonly GameSlotInventory Battery;
         private readonly Dictionary<string, (int index,GameGridInventory inventory)> itemSlots = new Dictionary<string, (int index,GameGridInventory inventory)>();
         private readonly Dictionary<string, (int index,GameSlotInventory inventory)> liquidSlots = new Dictionary<string, (int index,GameSlotInventory inventory)>();
@@ -28,7 +31,8 @@ namespace MoreChemicalExpansions.core.machine
         public void RegisterRecipes(MachineRecipe recipe)
         {
             if (machineRecipe.Contains(recipe)) return;
-            machineRecipe.Add(recipe);
+            int index = machineRecipe.FindIndex(existing => existing.priority < recipe.priority);
+            machineRecipe.Insert(index < 0 ? machineRecipe.Count : index, recipe);
         }
 
         // -----  Slot  -----
@@ -212,71 +216,44 @@ namespace MoreChemicalExpansions.core.machine
         }
         private void Advance(GameItem machine)
         {
-            /*
-            if (!GeneralHelper.IsItemOwned(machine)) return;
-
+            getInventory();
             string activeId = machine.state.GetTag(RecipeTag).GetString();
-            Recipe recipe = recipes.FirstOrDefault(candidate => candidate.Id == activeId);
-            var inputPlan = recipe?.PlanInputs(inputs);
-            if (recipe == null)
+            if (!string.IsNullOrEmpty(activeId))
             {
-                foreach (Recipe candidate in recipes)
+                MachineRecipe activeRecipe = machineRecipe.Find(recipe => recipe.id == activeId);
+                bool matches = activeRecipe != null && activeRecipe.matchRecipe(itemInventory);
+                if (matches)
                 {
-                    inputPlan = candidate.PlanInputs(inputs);
-                    if (inputPlan == null) continue;
-                    recipe = candidate;
-                    break;
+                    if (Battery != null && !MachineHelper.TryDrawCyclePower(machine, Battery)) return;
+
+                    int progress = machine.state.GetTag(ProgressTag).GetInt() + workPerCycle;
+                    machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(progress), true);
+                    if (progress < activeRecipe.workload || !activeRecipe.Process(this)) return;
                 }
+
+                machine.ModifyTag(RecipeTag, tag => tag.Enable().SetString(string.Empty), true);
+                machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(0), true);
+                if (matches) return;
             }
 
-            if (inputPlan == null)
+            bool powerPaid = Battery == null;
+            foreach (MachineRecipe recipe in machineRecipe)
             {
-                if (!string.IsNullOrEmpty(activeId)) ClearBatch(machine);
-                SetStatus(status, "machine_missing_input");
+                if (!recipe.matchRecipe(itemInventory)) continue;
+                if (!powerPaid)
+                {
+                    if (!MachineHelper.TryDrawCyclePower(machine, Battery)) return;
+                    powerPaid = true;
+                }
+                if (workPerCycle >= recipe.workload)
+                {
+                    if (recipe.Process(this)) return;
+                    continue;
+                }
+                machine.ModifyTag(RecipeTag, tag => tag.Enable().SetString(recipe.id), true);
+                machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(workPerCycle), true);
                 return;
             }
-
-            Recipe.Outcome outcome = recipe.Id == activeId
-                ? recipe.GetOutcome(machine.state.GetTag(OutcomeTag).GetString()) : null;
-            if (outcome == null)
-            {
-                outcome = recipe.RollOutcome();
-                SaveBatch(machine, recipe.Id, outcome.Id, 0);
-            }
-
-            int progress = machine.state.GetTag(ProgressTag).GetInt();
-            int nextProgress = progress + Math.Min(workPerCycle, Math.Max(0, recipe.Work - progress));
-            using (var outputPlan = progress == 0 || nextProgress >= recipe.Work
-                ? outcome.PlanOutputs(outputs) : null)
-            {
-                if (progress == 0 && outputPlan == null)
-                {
-                    SetStatus(status, "machine_blocked");
-                    return;
-                }
-
-                if (progress < recipe.Work && battery != null && !MachineHelper.TryDrawCyclePower(machine, battery))
-                {
-                    SetStatus(status, "machine_no_power", progress, recipe.Work);
-                    return;
-                }
-
-                machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(nextProgress), true);
-                if (nextProgress < recipe.Work)
-                {
-                    SetStatus(status, "machine_processing", nextProgress, recipe.Work);
-                    return;
-                }
-
-                if (outputPlan == null || !recipe.TryComplete(inputPlan, outputPlan))
-                {
-                    SetStatus(status, "machine_blocked");
-                    return;
-                }
-
-                ClearBatch(machine);
-                SetStatus(status, "machine_finished");
-            }*/
         }
         
     }
