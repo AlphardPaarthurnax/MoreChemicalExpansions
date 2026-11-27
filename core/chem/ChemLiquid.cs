@@ -14,7 +14,9 @@ namespace MoreChemicalExpansions.core.chem
         /** CurrentPart映射表 */
         private static readonly Dictionary<string, int> bitByCurrentPart = new Dictionary<string, int>(StringComparer.Ordinal);
         private static bool registerLocked = false;
-        internal static int LiquidCount => liquids.Count;
+        public static int LiquidCount => liquids.Count;
+        public static int Offset { get; internal set; }
+        
         /** 流体注册 */
         public static bool RegisterLiquid(Liquid liquid, string color, int? colorMultiplier = null) {
             if (registerLocked ||

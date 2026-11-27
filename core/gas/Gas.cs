@@ -6,7 +6,10 @@ namespace MoreChemicalExpansions.core.gas
     public sealed class Gas
     {
         /** 气体集 */
-        private static readonly Dictionary<string, Gas> gasById = new Dictionary<string, Gas>(StringComparer.Ordinal);
+        private static readonly List<Gas> gases = new List<Gas>();
+        private static readonly Dictionary<string, int> indexByGasId = new Dictionary<string, int>(StringComparer.Ordinal);
+        private static bool registrationLocked;
+        public const int Offset = 1;
         private readonly Func<string> getDisplayName;
         public string id { get; }
         public string tag { get; }
@@ -30,25 +33,29 @@ namespace MoreChemicalExpansions.core.gas
         /** 注册 */
         public static bool RegisterGas(Gas gas)
         {
-            if (gas == null) return false;
+            if (registrationLocked || gas == null) return false;
 
-            string id = gas.id.ToUpperInvariant();
-            if (gasById.ContainsKey(id)) return false;
-            
-            gasById.Add(id, gas);
+            if (indexByGasId.ContainsKey(gas.id)) return false;
+
+            indexByGasId.Add(gas.id, gases.Count);
+            gases.Add(gas);
             return true;
         }
-
         public static Gas GetGasFromId(string gasId)
         {
             if(gasId == null) return null;
-            return gasById.TryGetValue(gasId.ToUpperInvariant(), out Gas result) ? result : null;
+            return indexByGasId.TryGetValue(gasId.ToUpperInvariant(), out int result) ? gases[result] : null;
         }
         internal static string GetGasName(string gasId) => GetGasFromId(gasId)?.displayName ?? gasId;
 
         public static string GetAmountTagFromId(string gasId)
         {
             return GetGasFromId(gasId)?.tag;
+        }
+
+        public static int getUID()
+        {
+            
         }
     }
 }

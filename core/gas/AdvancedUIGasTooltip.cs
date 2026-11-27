@@ -103,7 +103,7 @@ namespace MoreChemicalExpansions.core.gas
                 (string Id, int Amount)[] parts = GasStorage.GetContents(item).ToArray(); // 成分量
                 double total = parts.Sum(part => (double)part.Amount); // 总成分量
                 
-                string contents = parts.Length == 1 ? Gas.GetGasName(parts[0].Id) : MachineContent.Text(
+                string contents = parts.Length == 1 ? Gas.GetGasName(parts[0].Id) : Utils.Text(
                     parts.Length == 0 ? "gas_contents_empty" : "gas_contents_mixture"); // 名称设定
 
                 // 绘制

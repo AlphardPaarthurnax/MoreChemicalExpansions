@@ -15,7 +15,6 @@
     <GameManaged>$(GameDir)\Probably Stolen_Data\Managed</GameManaged>
   </PropertyGroup>
   <ItemGroup>
-    <Folder Include="core\" />
     <Reference Include="0Harmony">
       <HintPath>$(GameManaged)\0Harmony.dll</HintPath>
       <Private>false</Private>
@@ -47,6 +46,9 @@
     <Compile Include="core\gas\BaseGasTank.cs" />
     <Compile Include="core\gas\GasTooltip.cs" />
     <Compile Include="core\items\ItemRegistry.cs" />
+    <Compile Include="core\machine\MachineRecipe.cs" />
+    <Compile Include="core\machine\RecipeMachine.cs" />
+    <Compile Include="core\Utils.cs" />
     <Compile Include="Examples.cs" />
     <Compile Include="machines\MachineContent.cs" />
     <Compile Include="machines\RecipeMachine.cs" />

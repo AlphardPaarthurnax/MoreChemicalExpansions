@@ -12,5 +12,6 @@ namespace MoreChemicalExpansions.core.items
             UnityEngine.Debug.LogWarning("[More Chemical Expansions] Duplicate item ID: " + id);
             return false;
         }
+        
     }
 }
