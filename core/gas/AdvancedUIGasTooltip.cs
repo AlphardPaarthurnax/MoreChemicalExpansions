@@ -5,14 +5,13 @@ using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using MoreChemicalExpansions.core.chem;
-using MoreChemicalExpansions.machines;
 
 namespace MoreChemicalExpansions.core.gas
 {
     internal static class AdvancedUIGasTooltip
     {
         private const string AdvancedUiId = "tinyblack.advancedui.prototype";
-        private const string ContentsId = MachineContent.ModId + ".gas";
+        private const string ContentsId = Utils.ModId + ".gas";
         private const string GasPartPrefix = ContentsId + ":";
         private static NativeContents provider;
 

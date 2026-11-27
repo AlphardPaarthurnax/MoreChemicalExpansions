@@ -1,7 +1,6 @@
 using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.core.gas;
 using MoreChemicalExpansions.core.items;
-using MoreChemicalExpansions.machines;
 
 namespace MoreChemicalExpansions
 {
@@ -30,8 +29,6 @@ namespace MoreChemicalExpansions
             ModHook.OnLootTablesLoaded -= OnLootTablesLoaded;
             ModHook.OnCreateTooltipLate -= GasTooltip.Append;
             AdvancedUIGasTooltip.Unregister();
-            
-            ModHelper.RemoveDebugFunctions(MachineContent.ModId);
         }
         
         private void OnModAssetsLoaded(LoadedMod mod) {
@@ -44,7 +41,6 @@ namespace MoreChemicalExpansions
             TryRegisterMaterialIds();
             Examples.PrepareTankSprites(mod);
             ChemRecipe.RegisterVanillaRecipes();
-            MachineContent.RegisterDebugActions();
             AdvancedUIGasTooltip.Register();
         }
         

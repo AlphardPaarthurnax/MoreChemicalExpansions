@@ -50,11 +50,6 @@
     <Compile Include="core\machine\RecipeMachine.cs" />
     <Compile Include="core\Utils.cs" />
     <Compile Include="Examples.cs" />
-    <Compile Include="machines\MachineContent.cs" />
-    <Compile Include="machines\RecipeMachine.cs" />
-    <Compile Include="machines\RecipeMachine.Layout.cs" />
-    <Compile Include="machines\RecipeMachine.Recipe.cs" />
-    <Compile Include="machines\SortingMachine.cs" />
     <Compile Include="MoreChemicalExpansions.cs" />
     <Folder Include="assets\Sounds\" />
     <Content Include="assets\**\*">
