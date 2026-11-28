@@ -36,10 +36,10 @@ namespace MoreChemicalExpansions
             if (!ReferenceEquals(mod.Instance, this)) return;
             
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
-            modAssetsLoaded = true;
-            TryRegisterMaterialIds();
-            
             Event.OnModAssetsLoaded(mod);
+            modAssetsLoaded = true;
+            
+            TryRegisterMaterialIds();
             AdvancedUIGasTooltip.Register();
         }
         
@@ -56,6 +56,7 @@ namespace MoreChemicalExpansions
 
             ChemLiquid.RegisterAllLiquidBit();
             ChemRecipe.RegisterVanillaRecipes();
+            Event.OnChemRecipeRegister();
             Gas.endRegisterPhase();
             ChemLiquid.Offset = Gas.GasCount + 1;
             ItemRegistry.RegisterAllItems();

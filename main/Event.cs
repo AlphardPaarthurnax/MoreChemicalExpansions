@@ -1,4 +1,6 @@
 ﻿using MoreChemicalExpansions.main.items;
+using MoreChemicalExpansions.main.liquids;
+using MoreChemicalExpansions.main.recipes;
 
 namespace MoreChemicalExpansions.main
 {
@@ -12,22 +14,28 @@ namespace MoreChemicalExpansions.main
             // Reg Gas
             // Reg Item
             ModHook.OnModItemDirectoryInit += ABSItems.RegisterItems;
+            
         }
 
         public static void OnDisable() {
             ModHook.OnModItemDirectoryInit -= ABSItems.RegisterItems;
         }
         
-        public static void OnModAssetsLoaded(LoadedMod mod) {
-            ABSItems.PrepareSprites(mod);
+        public static void OnModAssetsLoaded(LoadedMod mod)
+        {
             // Reg Liquid
-            //Examples.RegisterLiquids();
-            //Examples.PrepareTankSprites(mod);
+            ABSLiquids.RegisterLiquids();
+            ABSItems.PrepareSprites(mod);
         }
         
         public static void OnLootTablesLoaded()
         {
             
+        }
+
+        public static void OnChemRecipeRegister()
+        {
+            ChemRecipes.RegisterRecipes();
         }
     }
 }

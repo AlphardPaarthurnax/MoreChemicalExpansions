@@ -3,7 +3,7 @@
   <ID>more_chemical_expansions</ID>
   <Name>更多化学扩展 | More Chemical Expansions</Name>
   <Author>Alphard</Author>
-  <ModVersion>1.0.1</ModVersion>
+  <ModVersion>1.1.1</ModVersion>
   <Description>添加了对化学反应的优化，与更多更有趣的化学配方。</Description>
   <GameVersions>
     <Version>0.46D</Version>

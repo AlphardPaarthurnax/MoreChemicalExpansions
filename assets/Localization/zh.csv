@@ -1,7 +1,3 @@
-sorter_name,分选机
-sorter_description,将大块固体分拣回收。
-rubbish_plastic_name,碎塑料片
-rubbish_cl_plastic_name,含氯塑料片
 machine_item_input,物品输入
 machine_liquid_input,流体输入
 machine_gas_input,气体输入
@@ -12,3 +8,14 @@ gas_contents_amount,{0} {1:0.###} 毫升
 gas_contents_volume,已装 {0:0.###}/{1:0.###} 毫升
 gas_contents_empty,空
 gas_contents_mixture,混合气体
+
+mce.rubbish_plastic.name,碎塑料片
+mce.rubbish_cl_plastic.name,含氯塑料片
+
+mce.cl_chemical_contaminant.name,含氯化学污染物
+mce.basic_sediment.name,碱性沉积物
+mce.metal_salt.name,金属盐
+mce.mixed_polyolefin_powder.name,混合聚烯烃粉
+
+mce.sorting_machine.name,分选机
+mce.sorting_machine.description,将大块固体分拣回收。

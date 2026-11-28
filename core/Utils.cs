@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.core.items;
 using MoreChemicalExpansions.core.machine;
@@ -50,6 +51,33 @@ namespace MoreChemicalExpansions.core
             if (uid >= ChemLiquid.Offset && uid < ItemRegistry.Offset) return MachineRecipe.MaterialKind.Liquid;
             if (uid >= ItemRegistry.Offset) return MachineRecipe.MaterialKind.Item;
             return MachineRecipe.MaterialKind.ERROR;
+        }
+
+        public static int[] RandomNSection(int n, int amount)
+        {
+            if (n == 1) return new[] { amount };
+            
+            List<int> cuts = new List<int>(n - 1);
+            while (cuts.Count < n - 1)
+            {
+                int cut = RNG.GetRandomInt(1, amount - 1);
+                if (!cuts.Contains(cut)) cuts.Add(cut);
+            }
+            cuts.Sort();
+
+            int[] result = new int[n];
+            int prev = 0;
+            int i = 0;
+
+            foreach (int cut in cuts)
+            {
+                result[i++] = cut - prev;
+                prev = cut;
+            }
+
+            result[n - 1] = amount - prev;
+
+            return result;
         }
     }
 }

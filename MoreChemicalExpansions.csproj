@@ -16,7 +16,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Folder Include="main\gas\" />
-    <Folder Include="main\recipes\" />
     <Reference Include="0Harmony">
       <HintPath>$(GameManaged)\0Harmony.dll</HintPath>
       <Private>false</Private>
@@ -38,9 +37,7 @@
       <Private>false</Private>
     </Reference>
     <None Include="GameDir.txt" />
-    <None Include="release\workshop-description.txt" />
     <None Include="release\workshop-changenote.txt" />
-    <None Include="release\desc.txt" />
     <Compile Include="core\chem\BaseRecipe.cs" />
     <Compile Include="core\chem\ChemLiquid.cs" />
     <Compile Include="core\chem\ChemRecipe.cs" />
@@ -58,6 +55,7 @@
     <Compile Include="main\items\ABSItems.cs" />
     <Compile Include="main\liquids\ABSLiquids.cs" />
     <Compile Include="main\machines\SortingMachine.cs" />
+    <Compile Include="main\recipes\ChemRecipes.cs" />
     <Compile Include="MoreChemicalExpansions.cs" />
     <Folder Include="assets\Sounds\" />
     <Content Include="assets\**\*">
