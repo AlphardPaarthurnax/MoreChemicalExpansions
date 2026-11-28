@@ -2,6 +2,7 @@
 using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.core.items;
 using MoreChemicalExpansions.core.machine;
+using UnityEngine;
 
 namespace MoreChemicalExpansions.core
 {
@@ -13,6 +14,20 @@ namespace MoreChemicalExpansions.core
         public static string Text(string key, params object[] args)
         {
             return ModHelper.GetLocalized(ModId, key, args);
+        }
+        public static void FitSpriteToGrid(LoadedMod mod, string spriteId, int gridWidth, int gridHeight)
+        {
+            const float gridCellPixels = 16f;
+            const float canvasPixelsPerUnit = 100f;
+
+            Sprite source = mod.Sprites[spriteId];
+            Rect rect = source.rect;
+            float widthScale = rect.width / (gridWidth * gridCellPixels);
+            float heightScale = rect.height / (gridHeight * gridCellPixels);
+            float pixelsPerUnit = canvasPixelsPerUnit * Mathf.Max(widthScale, heightScale);
+            mod.Sprites[spriteId] = Sprite.Create(source.texture, rect, new Vector2(0.5f, 0.5f),
+                pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            UnityEngine.Object.Destroy(source);
         }
         public static int WeightRandom(float probability, int amount)
         {

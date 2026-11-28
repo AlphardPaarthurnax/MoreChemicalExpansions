@@ -1,31 +1,32 @@
 using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.core.gas;
 using MoreChemicalExpansions.core.items;
+using MoreChemicalExpansions.main;
 
 namespace MoreChemicalExpansions
 {
     public sealed class MoreChemicalExpansions : IMod
     {
         private bool itemDirectoriesReady;
-        private bool liquidsReady;
+        private bool modAssetsLoaded;
 
         public void Init(ModManifest manifest) {
-            
+            Event.Init(manifest);
         }
 
-        public void OnEnable() {
-            Examples.RegisterGases();
+        public void OnEnable()
+        {
+            Event.OnEnable();
+            
             ModHook.OnModAssetsLoaded += OnModAssetsLoaded;
-            //ModHook.OnModItemDirectoryInit += MachineContent.RegisterItems;
-            ModHook.OnModItemDirectoryInit += Examples.RegisterItems;
             if (ItemRegistry.Offset == 0) ModHook.OnLootTablesLoaded += OnLootTablesLoaded;
             ModHook.OnCreateTooltipLate += GasTooltip.Append;
         }
 
         public void OnDisable() {
+            Event.OnDisable();
+            
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
-            //ModHook.OnModItemDirectoryInit -= MachineContent.RegisterItems;
-            ModHook.OnModItemDirectoryInit -= Examples.RegisterItems;
             ModHook.OnLootTablesLoaded -= OnLootTablesLoaded;
             ModHook.OnCreateTooltipLate -= GasTooltip.Append;
             AdvancedUIGasTooltip.Unregister();
@@ -35,24 +36,26 @@ namespace MoreChemicalExpansions
             if (!ReferenceEquals(mod.Instance, this)) return;
             
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
-            Examples.RegisterLiquids();
-            ChemLiquid.RegisterAllLiquidBit();
-            liquidsReady = true;
+            modAssetsLoaded = true;
             TryRegisterMaterialIds();
-            Examples.PrepareTankSprites(mod);
-            ChemRecipe.RegisterVanillaRecipes();
+            
+            Event.OnModAssetsLoaded(mod);
             AdvancedUIGasTooltip.Register();
         }
         
         private void OnLootTablesLoaded()
         {
+            Event.OnLootTablesLoaded();
+            
             itemDirectoriesReady = true;
             TryRegisterMaterialIds();
         }
         private void TryRegisterMaterialIds()
         {
-            if (!itemDirectoriesReady || !liquidsReady || ItemRegistry.Offset != 0) return;
+            if (!itemDirectoriesReady || !modAssetsLoaded || ItemRegistry.Offset != 0) return;
 
+            ChemLiquid.RegisterAllLiquidBit();
+            ChemRecipe.RegisterVanillaRecipes();
             Gas.endRegisterPhase();
             ChemLiquid.Offset = Gas.GasCount + 1;
             ItemRegistry.RegisterAllItems();
