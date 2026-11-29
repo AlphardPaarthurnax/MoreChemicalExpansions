@@ -3,6 +3,7 @@ sorter_description,Sorts bulky solid materials for recycling.
 rubbish_plastic_name,Plastic Scraps
 rubbish_cl_plastic_name,Chlorinated Plastic Scraps
 machine_item_input,Item Input
+machine_module,Module Bay
 machine_liquid_input,Liquid Input
 machine_gas_input,Gas Input
 machine_item_output,Item Output

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.core.gas;
 using MoreChemicalExpansions.core.items;
@@ -20,6 +21,15 @@ namespace MoreChemicalExpansions.core.machine
         private readonly List<MachineRecipe> machineRecipe = new List<MachineRecipe>();
         private bool repeatUntilBlocked = false;
         
+        private GameGridInventory moduleBay;
+        private bool efficiencyModuleEnabled = true;
+        private bool performanceModuleEnabled = true;
+        private bool qualityModuleEnabled = false;
+        private Func<int, int, int> efficiencyModuleConverter = (basePower, percent) => basePower - basePower * percent / 100;
+        private Func<int, int, int> performanceModuleConverter = (baseWork, percent) => baseWork + baseWork * percent / 100;
+        private Func<int, int, int> qualityModuleConverter = (baseQuality, percent) => percent;
+        private (string labelKey, string unit, int baseQuality, Func<int, int, int, IEnumerable<string>> formulas) qualityTooltip;
+                                                                                                                                                                 
         public RecipeMachine(int powerPerCycle, int workPerCycle)
         {
             if (powerPerCycle < 0 || workPerCycle <= 0) return;
@@ -62,6 +72,18 @@ namespace MoreChemicalExpansions.core.machine
             gasSlots.Add(id, (index, gasSlot));
             return this;
         }
+
+        public RecipeMachine addModuleBay(string[] shape, int levels, int width = 7)
+        {
+            if (moduleBay != null) return this;
+
+            if (shape == null || levels < 0 || levels >= shape.Length)
+                throw new System.ArgumentException("错误的输入值", nameof(shape));
+
+            moduleBay = new GameGridInventory(shape[0], width);
+            
+            return this;
+        }
         public GameGridInventory getItemSlot(string id)
         {
             if (itemSlots.ContainsKey(id)) return itemSlots[id].inventory;
@@ -77,7 +99,98 @@ namespace MoreChemicalExpansions.core.machine
             if (gasSlots.ContainsKey(id)) return gasSlots[id].inventory;
             return null;
         }
-        
+        // ---- Module ----
+        public RecipeMachine SetEfficiencyModule(bool enabled)
+        {
+            efficiencyModuleEnabled = enabled;
+            return this;
+        }
+        public RecipeMachine SetPerformanceModule(bool enabled)
+        {
+            performanceModuleEnabled = enabled;
+            return this;
+        }
+        public RecipeMachine SetQualityModule(bool enabled)
+        {
+            qualityModuleEnabled = enabled;
+            return this;
+        }
+        public RecipeMachine setQualityTooltip(string labelKey, string unit, int baseQuality, Func<int, int, int, IEnumerable<string>> formulas = null)
+        {
+            qualityModuleEnabled = true;
+            qualityTooltip = (labelKey, unit, baseQuality, formulas);
+            return this;
+        }
+        public RecipeMachine SetEfficiencyModuleConverter(Func<int, int, int> converter)
+        {
+            efficiencyModuleConverter = converter;
+            return this;
+        }
+        public RecipeMachine SetPerformanceModuleConverter(Func<int, int, int> converter)
+        {
+            performanceModuleConverter = converter;
+            return this;
+        }
+        public RecipeMachine SetQualityModuleConverter(Func<int, int, int> converter)
+        {
+            qualityModuleConverter = converter;
+            return this;
+        }
+        private int GetEffectivePower(GameItem machine)
+        {
+            if (Battery == null) return 0;
+            if (moduleBay == null || !efficiencyModuleEnabled) return powerPerCycle;
+
+            int percent = machine.GetTagReadonly("TOTAL_PERCENTAGE_POWER_BONUS_INT").GetInt();
+            return Math.Max(1, efficiencyModuleConverter(powerPerCycle, percent));
+        }
+        private int GetEffectiveWork(GameItem machine)
+        {
+            if (moduleBay == null || !performanceModuleEnabled) return workPerCycle;
+
+            int percent = machine.GetTagReadonly("TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT").GetInt();
+            return Math.Max(1, performanceModuleConverter(workPerCycle, percent));
+        }
+        private int GetEffectiveQuality(GameItem machine)
+        {
+            if (moduleBay == null || !qualityModuleEnabled) return 1;
+
+            int percent = machine.GetTagReadonly("TOTAL_PERCENTAGE_QUALITY_BONUS_INT").GetInt();
+            return qualityModuleConverter(1, percent);
+        }
+        private static int SyncModulePercent(GameItem machine, string tagName, bool enabled)
+        {
+            int percent = machine.GetTagReadonly(tagName).GetInt();
+            if (enabled) return percent;
+
+            if (percent != 0)
+                machine.ModifyTag(tagName, tag => tag.Enable().SetInt(0), true);
+
+            return 0;
+        }
+        private void RefreshModuleDisplay(GameItem machine)
+        {
+            int efficiency = SyncModulePercent(machine, "TOTAL_PERCENTAGE_POWER_BONUS_INT", Battery != null && efficiencyModuleEnabled);
+            int performance = SyncModulePercent(machine, "TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT", performanceModuleEnabled);
+            int quality = SyncModulePercent(machine, "TOTAL_PERCENTAGE_QUALITY_BONUS_INT", qualityModuleEnabled);
+
+            machine.ModifyTag("IS_RECEIVING_BONUS_FROM_MODULE_BOOL", tag => tag.Enable().SetBool(efficiency != 0 || performance != 0 || quality != 0), true);
+
+            if (Battery != null)
+            {
+                int power = GetEffectivePower(machine);
+                if (MachineryHelper.GetMachinePowerUsage(machine) != power) machine.ModifyTag("machinery_drawn_power", tag => tag.Enable().SetInt(power), true);
+            }
+
+            machine.SetEnableDisableTag("PROGRESS_TYPE_MACHINE_TAG", performanceModuleEnabled);
+            if (performanceModuleEnabled)
+            {
+                int work = GetEffectiveWork(machine);
+                machine.ModifyTag("BASE_PROCESSING_SPEED_TAG", tag => tag.Enable().SetInt(workPerCycle), true);
+                machine.ModifyTag("CURRENT_PROCESSING_SPEED_TAG", tag => tag.Enable().SetInt(work), true);
+            }
+
+        }
         Dictionary<string, Dictionary<int, int>> itemInventory = new Dictionary<string, Dictionary<int, int>>();
         public void getInventory()
         {
@@ -161,7 +274,19 @@ namespace MoreChemicalExpansions.core.machine
             List<MachineryPanel> panels = new List<MachineryPanel>();
             List<(int index, MachineryPanel panel)> indexPanels = new List<(int index, MachineryPanel panel)>();
             
-            if (powerPerCycle != 0) panels.Add(MachineHelper.PowerPanel(Battery));
+            if (powerPerCycle != 0)
+            {
+                panels.Add(MachineHelper.PowerPanel(Battery));
+            }
+            else if (moduleBay != null)
+            {
+                GameSlotInventory placeholder = new GameSlotInventory();
+                placeholder.mayInventoryAddItemFunc = (_, __) => false;
+                panels.Add(MachineHelper.Panel(string.Empty, placeholder, "placeholder").SetHidden(true));
+            }
+            
+            if (moduleBay != null)
+                panels.Add(MachineHelper.Panel(Utils.Text("machine_module"), moduleBay, "module"));
             
             foreach (KeyValuePair<string, (int index, GameGridInventory inventory)> slot in itemSlots)
             {
@@ -181,7 +306,7 @@ namespace MoreChemicalExpansions.core.machine
             indexPanels.Sort( (a, b) => a.index.CompareTo(b.index));
             for (int i = 0; i < indexPanels.Count; i++)
                 panels.Add(indexPanels[i].panel);
-            
+
             return MachineHelper.CreateMachineryWindow(true, panels.ToArray());
         }
         /** 如果你重写了PixelWindow，该函数无效 */
@@ -216,6 +341,22 @@ namespace MoreChemicalExpansions.core.machine
                 AudioHelper.InitMetalMachine(machine);
             }
             
+            if (moduleBay != null)
+            {
+                MachineHelper.SetupModuleBay(
+                    moduleBay, machine, () => RefreshModuleDisplay(machine));
+
+                machine.EnableTag("STANDARD_MACHINE_TAG");
+                machine.onLoaded += loaded =>
+                {
+                    ModuleEffectHelper.ComputeAllModuleTempStat(moduleBay.childItems);
+                    ModuleHelper.ComputeModuleEffect(moduleBay.childItems, loaded);
+                    RefreshModuleDisplay(loaded);
+                };
+
+                RefreshModuleDisplay(machine);
+            }
+            
             machine.onCycleEndSlotItemFunc = (item, _, __) => Advance(item);
             ModHelper.SetSource(machine, Utils.ModId, Utils.ModName);
             return machine;
@@ -227,9 +368,15 @@ namespace MoreChemicalExpansions.core.machine
         private bool RunRecipe(GameItem machine)
         {
             getInventory();
-            if (Battery != null && (Battery.childItem == null ||
-                                    !PowerHelper.CanDrawPowerSource(Battery.childItem,
-                                        MachineryHelper.GetMachinePowerUsage(machine)))) return false;
+            
+            int effectivePower = GetEffectivePower(machine);
+            int effectiveWork = GetEffectiveWork(machine);
+            int EffectiveQuality = GetEffectiveQuality(machine);
+            
+            GameItem battery = Battery?.childItem;
+            if (Battery != null && (battery == null || !PowerHelper.CanDrawPowerSource(battery, effectivePower)))
+                return false;
+            
             string activeId = machine.state.GetTag(RecipeTag).GetString();
             if (!string.IsNullOrEmpty(activeId))
             {
@@ -237,7 +384,7 @@ namespace MoreChemicalExpansions.core.machine
                 bool matches = activeRecipe != null && activeRecipe.matchRecipe(itemInventory);
                 if (matches)
                 {
-                    int progress = machine.state.GetTag(ProgressTag).GetInt() + workPerCycle;
+                    int progress = machine.state.GetTag(ProgressTag).GetInt() + effectiveWork;
                     machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(progress), true);
                     if (progress < activeRecipe.workload) return true;
                     if(!activeRecipe.Process(this)) return false;
@@ -245,20 +392,20 @@ namespace MoreChemicalExpansions.core.machine
 
                 machine.ModifyTag(RecipeTag, tag => tag.Enable().SetString(string.Empty), true);
                 machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(0), true);
-                if (matches) return Battery == null || MachineHelper.TryDrawCyclePower(machine, Battery);
+                if (matches) return Battery == null || PowerHelper.DrawPowerSource(battery, effectivePower);
             }
 
             foreach (MachineRecipe recipe in machineRecipe)
             {
                 if (!recipe.matchRecipe(itemInventory)) continue;
-                if (workPerCycle >= recipe.workload)
+                if (effectiveWork >= recipe.workload)
                 {
                     if (!recipe.Process(this)) continue;
-                    return Battery == null || MachineHelper.TryDrawCyclePower(machine, Battery);
+                    return Battery == null || PowerHelper.DrawPowerSource(battery, effectivePower);
                 }
                 machine.ModifyTag(RecipeTag, tag => tag.Enable().SetString(recipe.id), true);
-                machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(workPerCycle), true);
-                return false;
+                machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(effectiveWork), true);
+                return true;
             }
             
             return false;

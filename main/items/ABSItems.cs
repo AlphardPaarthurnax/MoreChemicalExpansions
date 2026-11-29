@@ -1,7 +1,7 @@
 ﻿using System;
 using MoreChemicalExpansions.core;
 using MoreChemicalExpansions.core.items;
-using MoreChemicalExpansions.machines;
+using MoreChemicalExpansions.main.machines;
 
 namespace MoreChemicalExpansions.main.items
 {

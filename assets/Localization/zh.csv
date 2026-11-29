@@ -1,4 +1,5 @@
 machine_item_input,物品输入
+machine_module,插件槽
 machine_liquid_input,流体输入
 machine_gas_input,气体输入
 machine_item_output,物品输出
