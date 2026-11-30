@@ -1,10 +1,3 @@
-machine_item_input,物品输入
-machine_module,插件槽
-machine_liquid_input,流体输入
-machine_gas_input,气体输入
-machine_item_output,物品输出
-machine_liquid_output,流体输出
-machine_gas_output,气体输出
 gas_contents_amount,{0} {1:0.###} 毫升
 gas_contents_volume,已装 {0:0.###}/{1:0.###} 毫升
 gas_contents_empty,空
@@ -20,6 +13,9 @@ mce.mixed_polyolefin_powder.name,混合聚烯烃粉
 
 mce.sorting_machine.name,分选机
 mce.sorting_machine.description,将大块固体分拣回收。
-mce.sorting_machine.tooltip.efficiency,基础耗电 {0} − 向零取整({0} × {1}%)，最低为 1，结果 {2}
-mce.sorting_machine.tooltip.performance,基础工量 {0} + 向零取整({0} × {1}%)，最低为 1，结果 {2}
-mce.sorting_machine.tooltip.quality,基础质量 {0} + 向零取整({1}% ÷ 25%)，最低为 1，结果 {2}
+mce.sorting_machine.tooltip.efficiency,耗电 = max(1, 基础耗电 {0} − 向下取整({0} × {1}%) ) = {2}
+mce.sorting_machine.tooltip.performance,无效果
+mce.sorting_machine.tooltip.quality,产出概率 = 配方概率 + 向下取整({0} × {1}%) = 配方概率 + {2}
+mce.sorting_machine.item_input,物品输入
+mce.sorting_machine.item_output,物品输出
+mce.sorting_machine.module,插件槽

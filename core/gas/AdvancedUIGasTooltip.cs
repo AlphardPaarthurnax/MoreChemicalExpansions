@@ -34,7 +34,14 @@ namespace MoreChemicalExpansions.core.gas
         }
 
         /** 后置回调 添加UI*/
-        private static void AppendGasContents(GameItem __0, object __result) => provider?.Append(__0, __result);
+        private static void AppendGasContents(GameItem __0, object __result)
+        {
+            provider?.Append(__0, __result, ContentsId + ".volume", null);
+        }
+        internal static bool TryAppendMachineSlot(GameItem item, object data, string id, string label)
+        {
+            return provider?.Append(item, data, id, label) == true;
+        }
 
         private static void ApplyComponentColor(string __0, ref string __result)
         {
@@ -79,7 +86,7 @@ namespace MoreChemicalExpansions.core.gas
                 Type part = assembly.GetType("AdvancedUI.Prototype.Part", true);
                 createEntry = entry.GetConstructor(Type.EmptyTypes) ?? throw new MissingMethodException(entry.FullName, ".ctor");
                 createPart = part.GetConstructor(Type.EmptyTypes) ?? throw new MissingMethodException(part.FullName, ".ctor");
-                entryFields = BindFields(entry, "id", "kind", "current", "max", "unit", "contentName", "note", "provider", "parts");
+                entryFields = BindFields(entry, "id", "kind", "label", "current", "max", "unit", "contentName", "note", "provider", "parts");
                 partFields = BindFields(part, "id", "name", "amount", "percent");
 
                 postfix = RequireMethod(typeof(AdvancedUIGasTooltip), nameof(AppendGasContents), BindingFlags.NonPublic);
@@ -94,10 +101,10 @@ namespace MoreChemicalExpansions.core.gas
             internal bool IsAvailable() => available();
             
             /** UI */
-            internal void Append(GameItem item, object data)
+            internal bool Append(GameItem item, object data, string id, string label)
             {
                 int capacity = GasStorage.GetCapacity(item); // 总容量
-                if (capacity <= 0 || data == null) return;
+                if (capacity <= 0 || data == null) return false;
 
                 (string Id, int Amount)[] parts = GasStorage.GetContents(item).ToArray(); // 成分量
                 double total = parts.Sum(part => (double)part.Amount); // 总成分量
@@ -107,7 +114,9 @@ namespace MoreChemicalExpansions.core.gas
 
                 // 绘制
                 object entry = createEntry.Invoke(null); // 创建记录
-                entryFields["id"].SetValue(entry, ContentsId + ".volume"); // 设id
+                entryFields["id"].SetValue(entry, id); // 设id
+                if (label != null)
+                    entryFields["label"].SetValue(entry, label);
                 entryFields["kind"].SetValue(entry, "liquid"); // 显示类型 白嫖流体类
                 entryFields["current"].SetValue(entry, total / 1_000d); // 已装体积 -> 总成分量
                 entryFields["max"].SetValue(entry, capacity / 1_000d); // 总容量
@@ -115,7 +124,6 @@ namespace MoreChemicalExpansions.core.gas
                 entryFields["contentName"].SetValue(entry, contents); // 名称
                 entryFields["note"].SetValue(entry, "native-component"); // 成分标记
                 entryFields["provider"].SetValue(entry, ContentsId); // 来源？
-                // 要是有链式调用就好了？
 
                 // 遍历显示成分
                 IList componentRows = (IList)entryFields["parts"].GetValue(entry);
@@ -130,6 +138,7 @@ namespace MoreChemicalExpansions.core.gas
                 }
 
                 ((IList)itemContents.GetValue(data)).Add(entry); // 添加记录
+                return true;
             }
 
             // ---- 一些反射 ----

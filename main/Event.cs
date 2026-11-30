@@ -26,7 +26,7 @@ namespace MoreChemicalExpansions.main
         
         public static void OnModAssetsLoaded(LoadedMod mod)
         {
-            RecipeMachine.RegisterAdvancedUIQualityTooltip();
+            RecipeMachine.RegisterAdvancedUITooltip();
             // Reg Liquid
             ABSLiquids.RegisterLiquids();
             ABSItems.PrepareSprites(mod);

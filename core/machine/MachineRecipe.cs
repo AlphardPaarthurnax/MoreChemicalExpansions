@@ -19,6 +19,7 @@ namespace MoreChemicalExpansions.core.machine
         private Func<RecipeMachine, bool> process;
         public delegate void RandomRule(out List<(string slot, int id, int amount)> pMaterials, out List<(string slot, int id, int amount)> pOutcomes);
         private RandomRule randomRule;
+        private Func<int, float> qualityToProbability = quality => quality * 0.01f;
         
         public MachineRecipe(string id, int priority, int workload, 
             (string slot, MaterialKind kind, string id, int amount, float probability)[] materials, 
@@ -79,6 +80,11 @@ namespace MoreChemicalExpansions.core.machine
             this.randomRule = randomRule;
             return this;
         }
+        public MachineRecipe setQualityToProbability(Func<int, float> converter)
+        {
+            qualityToProbability = converter;
+            return this;
+        }
         public bool matchRecipe(Dictionary<string, Dictionary<int, int>> inventory)
         {
             if (matcher != null)
@@ -93,13 +99,15 @@ namespace MoreChemicalExpansions.core.machine
             }
             return true;
         }
-        public void Random(out List<(string slot, int id, int amount)> pMaterials, out List<(string slot, int id, int amount)> pOutcomes)
+        public void Random(RecipeMachine machine, out List<(string slot, int id, int amount)> pMaterials, out List<(string slot, int id, int amount)> pOutcomes)
         {
             if (randomRule != null)
             {
                 randomRule(out pMaterials, out pOutcomes);
                 return;
             }
+
+            float qualityX = qualityToProbability(machine.GetEffectiveQuality(machine.machineItem));
             
             pMaterials = new List<(string slot, int id, int amount)>();
             pOutcomes =  new List<(string slot, int id, int amount)>();
@@ -117,9 +125,11 @@ namespace MoreChemicalExpansions.core.machine
             foreach ((string slot, int id, int amount, float probability) outcome in outcomes)
             {
                 if (outcome.probability < 1.0f && Utils.GetMaterialKind(outcome.id) == MaterialKind.Item) {
-                    pOutcomes.Add((outcome.slot, outcome.id, Utils.WeightRandom(outcome.probability, outcome.amount)));
+                    float probability = Math.Max(0f, Math.Min(1f, outcome.probability + qualityX));
+                    pOutcomes.Add((outcome.slot, outcome.id, Utils.WeightRandom(probability, outcome.amount)));
                 } else if (outcome.probability < 1.0f && Utils.GetMaterialKind(outcome.id) != MaterialKind.Item) {
-                    pOutcomes.Add((outcome.slot, outcome.id, Utils.SimRandom(outcome.probability, outcome.amount)));
+                    float probability = Math.Max(0f, Math.Min(1f, outcome.probability + qualityX));
+                    pOutcomes.Add((outcome.slot, outcome.id, Utils.SimRandom(probability, outcome.amount)));
                 } else {
                     pOutcomes.Add((outcome.slot, outcome.id, outcome.amount));
                 }
@@ -134,7 +144,7 @@ namespace MoreChemicalExpansions.core.machine
             // ---- 实际消耗产出 ----
             List<(string slot, int id, int amount)> pMaterials = new List<(string slot, int id, int amount)>();
             List<(string slot, int id, int amount)> pOutcomes =  new List<(string slot, int id, int amount)>();
-            Random(out pMaterials, out pOutcomes);
+            Random(machine, out pMaterials, out pOutcomes);
             
             // ---- 剩余空间 ----
             Dictionary<string, int> needLiquidSpace =  new Dictionary<string, int>();

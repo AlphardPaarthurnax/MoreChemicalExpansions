@@ -6,32 +6,27 @@ namespace MoreChemicalExpansions.main.machines
     public sealed class SortingMachine : RecipeMachine
     {
 
-        private SortingMachine() : base(6, 1,1)
+        private SortingMachine() : base(6, 1,10)
         {
             this.addModuleBay(
-                    shape: new[]
-                    {
-                        MachineHelper.DEFAULT_MODULE_BAY_CONFIG,
-                        MachineHelper.MODULE_BAY_1_CONFIG,
-                        MachineHelper.MODULE_BAY_2_CONFIG
-                    },
-                    levels: 2,
-                    width: MachineHelper.DEFAULT_MODULE_BAY_WIDTH)
-                .addItemSlot(1, "item_input", 6, 6)
-                .addItemSlot(2, "item_output", 6, 6)
+                Utils.Text("mce.sorting_machine.module"),
+                new[]
+                {
+                    MachineHelper.DEFAULT_MODULE_BAY_CONFIG, 
+                    MachineHelper.MODULE_BAY_1_CONFIG, 
+                    MachineHelper.MODULE_BAY_2_CONFIG
+                })
+                .addItemSlot(1, "item_input",Utils.Text("mce.sorting_machine.item_input"), true, 6, 6)
+                .addItemSlot(2, "item_output", Utils.Text("mce.sorting_machine.item_output"), false,6, 6)
                 .SetEfficiencyModule(true)
-                .SetPerformanceModule(true)
-                .SetQualityModuleConverter((basis, percent) => basis + percent / 25)
+                .SetPerformanceModule(false)
+                .SetQualityModule(true)
                 .setEfficiencyTooltip((basis, percent, current) => new[]
                 {
                     Utils.Text("mce.sorting_machine.tooltip.efficiency", basis, percent, current)
                 })
-                .setPerformanceTooltip((basis, percent, current) => new[]
-                {
-                    Utils.Text("mce.sorting_machine.tooltip.performance", basis, percent, current)
-                })
                 .setQualityTooltip(
-                    "配方概率 +",
+                    "产出概率",
                     "%",
                     (basis, percent, current) => new[]
                     {

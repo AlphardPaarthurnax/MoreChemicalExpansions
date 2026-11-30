@@ -19,28 +19,31 @@ namespace MoreChemicalExpansions.core.machine
         private static readonly ConditionalWeakTable<GameItem, RecipeMachine> qualityTooltipMachines = new ConditionalWeakTable<GameItem, RecipeMachine>();
         
         private readonly GameSlotInventory Battery;
-        private readonly Dictionary<string, (int index,GameGridInventory inventory)> itemSlots = new Dictionary<string, (int index,GameGridInventory inventory)>();
-        private readonly Dictionary<string, (int index,GameSlotInventory inventory)> liquidSlots = new Dictionary<string, (int index,GameSlotInventory inventory)>();
-        private readonly Dictionary<string, (int index,GameSlotInventory inventory)> gasSlots = new Dictionary<string, (int index,GameSlotInventory inventory)>();
+        private readonly Dictionary<string, (int index, string name, bool isInput, GameGridInventory inventory)> itemSlots = new Dictionary<string, (int index, string name, bool isInput, GameGridInventory inventory)>();
+        private readonly Dictionary<string, (int index, string name, bool isInput, GameSlotInventory inventory)> liquidSlots = new Dictionary<string, (int index, string name, bool isInput, GameSlotInventory inventory)>();
+        private readonly Dictionary<string, (int index, string name, bool isInput, GameSlotInventory inventory)> gasSlots = new Dictionary<string, (int index, string name, bool isInput, GameSlotInventory inventory)>();
         private readonly List<(int index, MachineryPanel panel)> customPanels = new List<(int index, MachineryPanel panel)>();
         private readonly int powerPerCycle;
         private readonly int workPerCycle;
         private int baseQuality;
+        public double baseBaseQuality = 0d;
         private readonly List<MachineRecipe> machineRecipe = new List<MachineRecipe>();
         private bool repeatUntilBlocked = false;
         
         private GameGridInventory moduleBay;
+        private string moduleBayName;
         private bool efficiencyModuleEnabled = true;
         private bool performanceModuleEnabled = true;
         private bool qualityModuleEnabled = false;
         private Func<int, int, int> efficiencyModuleConverter = (basePower, percent) => basePower - basePower * percent / 100;
         private Func<int, int, int> performanceModuleConverter = (baseWork, percent) => baseWork + baseWork * percent / 100;
-        private Func<int, int, int> qualityModuleConverter = (baseQuality, percent) => baseQuality;
+        private Func<int, int, int> qualityModuleConverter = (basis, percent) => percent / 100 * basis;
         private Func<int, int, int, IEnumerable<string>> efficiencyTooltipFormulas;
         private Func<int, int, int, IEnumerable<string>> performanceTooltipFormulas;
         private (string labelKey, string unit, Func<int, int, int, IEnumerable<string>> formulas) qualityTooltip;
         private bool hasAdvancedUITooltip => qualityTooltip.labelKey != null || efficiencyTooltipFormulas != null || performanceTooltipFormulas != null;
-                                                                                                                                                                 
+        public GameItem machineItem { get; private set; }
+
         public RecipeMachine(int powerPerCycle, int workPerCycle, int baseQuality)
         {
             if (powerPerCycle < 0 || workPerCycle <= 0) return;
@@ -60,40 +63,37 @@ namespace MoreChemicalExpansions.core.machine
         }
 
         // -----  Slot  -----
-        public RecipeMachine addItemSlot(int index, string id, int width, int height)
+        public RecipeMachine addItemSlot(int index, string id, string name, bool isInput, int width, int height)
         {
             if (itemSlots.ContainsKey(id)) return this;
             GameGridInventory itemSlot = new GameGridInventory(width, height);
             itemSlot.mayInventoryAddItemFunc = (item, _) => GeneralHelper.IsItemOwned(item);
-            itemSlots.Add(id, (index, itemSlot));
+            itemSlots.Add(id, (index, name, isInput, itemSlot));
             return this;
         }
-        public RecipeMachine addLiquidSlot(int index, string id, int width = 4, int height = 4)
+        public RecipeMachine addLiquidSlot(int index, string id, string name, bool isInput, int width = 4, int height = 4)
         {
             if(liquidSlots.ContainsKey(id)) return this;
             GameSlotInventory liquidSlot = new GameSlotInventory(width, height);
             liquidSlot.mayInventoryAddItemFunc = (item, _) => GeneralHelper.IsItemOwned(item) && item.IsTag("LIQUID_CONTAINER_TAG");
-            liquidSlots.Add(id, (index, liquidSlot));
+            liquidSlots.Add(id, (index, name, isInput, liquidSlot));
             return this;
         }
-        public RecipeMachine addGasSlot(int index, string id, int width = 4, int height = 4)
+        public RecipeMachine addGasSlot(int index, string id, string name, bool isInput, int width = 4, int height = 4)
         {
             if(gasSlots.ContainsKey(id)) return this;
             GameSlotInventory gasSlot = new GameSlotInventory(width, height);
             gasSlot.mayInventoryAddItemFunc = (item, _) => GeneralHelper.IsItemOwned(item) && GasStorage.IsContainer(item);
-            gasSlots.Add(id, (index, gasSlot));
+            gasSlots.Add(id, (index, name, isInput, gasSlot));
             return this;
         }
 
-        public RecipeMachine addModuleBay(string[] shape, int levels, int width = 7)
+        public RecipeMachine addModuleBay(string name, string[] shape, int width = 7)
         {
             if (moduleBay != null) return this;
 
-            if (shape == null || levels < 0 || levels >= shape.Length)
-                throw new System.ArgumentException("错误的输入值", nameof(shape));
-
             moduleBay = new GameGridInventory(shape[0], width);
-            
+            moduleBayName = name;
             return this;
         }
         public GameGridInventory getItemSlot(string id)
@@ -158,7 +158,7 @@ namespace MoreChemicalExpansions.core.machine
             qualityModuleConverter = converter;
             return this;
         }
-        private int GetEffectivePower(GameItem machine)
+        public int GetEffectivePower(GameItem machine)
         {
             if (Battery == null) return 0;
             if (moduleBay == null || !efficiencyModuleEnabled) return powerPerCycle;
@@ -166,19 +166,20 @@ namespace MoreChemicalExpansions.core.machine
             int percent = machine.GetTagReadonly("TOTAL_PERCENTAGE_POWER_BONUS_INT").GetInt();
             return Math.Max(1, efficiencyModuleConverter(powerPerCycle, percent));
         }
-        private int GetEffectiveWork(GameItem machine)
+        public int GetEffectiveWork(GameItem machine)
         {
             if (moduleBay == null || !performanceModuleEnabled) return workPerCycle;
 
             int percent = machine.GetTagReadonly("TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT").GetInt();
             return Math.Max(1, performanceModuleConverter(workPerCycle, percent));
         }
-        private int GetEffectiveQuality(GameItem machine)
+        public int GetEffectiveQuality(GameItem machine)
         {
-            if (moduleBay == null || !qualityModuleEnabled) return baseQuality;
+            if (moduleBay == null || !qualityModuleEnabled)
+                return 0;
 
             int percent = machine.GetTagReadonly("TOTAL_PERCENTAGE_QUALITY_BONUS_INT").GetInt();
-            return Math.Max(1, qualityModuleConverter(baseQuality, percent));
+            return qualityModuleConverter(baseQuality, percent);
         }
         private static int SyncModulePercent(GameItem machine, string tagName, bool enabled)
         {
@@ -218,7 +219,7 @@ namespace MoreChemicalExpansions.core.machine
         Dictionary<string, Dictionary<int, int>> itemInventory = new Dictionary<string, Dictionary<int, int>>();
         public void getInventory()
         {
-            foreach (KeyValuePair<string, (int index, GameGridInventory inventory)> slot in itemSlots)
+            foreach (KeyValuePair<string, (int index, string name, bool isInput,  GameGridInventory inventory)> slot in itemSlots)
             {
                 itemInventory.TryGetValue(slot.Key, out Dictionary<int, int> inventory);
                 if (inventory == null)
@@ -239,7 +240,7 @@ namespace MoreChemicalExpansions.core.machine
                     inventory[ItemRegistry.getUIDfromID(id)] = amount + item.unitCount;
                 }
             }
-            foreach (KeyValuePair<string, (int index, GameSlotInventory inventory)> slot in liquidSlots)
+            foreach (KeyValuePair<string, (int index, string name, bool isInput,  GameSlotInventory inventory)> slot in liquidSlots)
             {
                 itemInventory.TryGetValue(slot.Key, out Dictionary<int, int> inventory);
                 if (inventory == null)
@@ -267,7 +268,7 @@ namespace MoreChemicalExpansions.core.machine
                     }
                 }
             }
-            foreach (KeyValuePair<string, (int index, GameSlotInventory inventory)> slot in gasSlots)
+            foreach (KeyValuePair<string, (int index, string name, bool isInput,  GameSlotInventory inventory)> slot in gasSlots)
             {
                 itemInventory.TryGetValue(slot.Key, out Dictionary<int, int> inventory);
                 if (inventory == null)
@@ -310,19 +311,19 @@ namespace MoreChemicalExpansions.core.machine
             }
             
             if (moduleBay != null)
-                panels.Add(MachineHelper.Panel(Utils.Text("machine_module"), moduleBay, "module"));
+                panels.Add(MachineHelper.Panel(moduleBayName, moduleBay, "module"));
             
-            foreach (KeyValuePair<string, (int index, GameGridInventory inventory)> slot in itemSlots)
+            foreach (KeyValuePair<string, (int index, string name, bool isInput, GameGridInventory inventory)> slot in itemSlots)
             {
-                indexPanels.Add((slot.Value.index, MachineHelper.Panel(Utils.Text("machine_" + slot.Key), slot.Value.inventory, slot.Key)));
+                indexPanels.Add((slot.Value.index, MachineHelper.Panel(slot.Value.name, slot.Value.inventory, slot.Key)));
             }
-            foreach (KeyValuePair<string, (int index, GameSlotInventory inventory)> slot in liquidSlots)
+            foreach (KeyValuePair<string, (int index, string name, bool isInput, GameSlotInventory inventory)> slot in liquidSlots)
             {
-                indexPanels.Add((slot.Value.index, MachineHelper.Panel(Utils.Text("machine_" + slot.Key), slot.Value.inventory, slot.Key)));
+                indexPanels.Add((slot.Value.index, MachineHelper.Panel(slot.Value.name, slot.Value.inventory, slot.Key)));
             }
-            foreach (KeyValuePair<string, (int index, GameSlotInventory inventory)> slot in gasSlots)
+            foreach (KeyValuePair<string, (int index, string name, bool isInput, GameSlotInventory inventory)> slot in gasSlots)
             {
-                indexPanels.Add((slot.Value.index, MachineHelper.Panel(Utils.Text("machine_" + slot.Key), slot.Value.inventory, slot.Key)));
+                indexPanels.Add((slot.Value.index, MachineHelper.Panel(slot.Value.name, slot.Value.inventory, slot.Key)));
             }
             
             indexPanels.AddRange(customPanels);
@@ -346,46 +347,48 @@ namespace MoreChemicalExpansions.core.machine
         }
         protected GameItem OnCreateItem(string id, string name, string description, string atlas, string sprite)
         {
-            GameItem machine = ItemDirectory.CreateEmptyItem(id);
-            machine.SetSpriteAndShape(atlas, sprite);
-            machine.SetContentWindow(CreateWindow());
-            machine.name = name;
-            machine.shortDescription = description;
-            machine.EnableTag("CONTAINER_TAG");
+            machineItem = ItemDirectory.CreateEmptyItem(id);
+            machineItem.SetSpriteAndShape(atlas, sprite);
+            machineItem.SetContentWindow(CreateWindow());
+            machineItem.name = name;
+            machineItem.shortDescription = description;
+            machineItem.EnableTag("CONTAINER_TAG");
             
             if (Battery != null)
             {
-                MachineryHelper.InitMachinery(machine, powerPerCycle);
-                MachineHelper.SetupBatterySlot(Battery, machine);
-                machine.EnableTag(MachineryHelper.IS_BATTERY_POWERED_TAG);
+                MachineryHelper.InitMachinery(machineItem, powerPerCycle);
+                MachineHelper.SetupBatterySlot(Battery, machineItem);
+                machineItem.EnableTag(MachineryHelper.IS_BATTERY_POWERED_TAG);
             }
             else
             {
-                machine.SetGameItemType("MACHINE");
-                AudioHelper.InitMetalMachine(machine);
+                machineItem.SetGameItemType("MACHINE");
+                AudioHelper.InitMetalMachine(machineItem);
             }
             
             if (moduleBay != null)
             {
                 MachineHelper.SetupModuleBay(
-                    moduleBay, machine, () => RefreshModuleDisplay(machine));
+                    moduleBay, machineItem, () => RefreshModuleDisplay(machineItem));
 
-                machine.EnableTag("STANDARD_MACHINE_TAG");
-                machine.onLoaded += loaded =>
+                machineItem.EnableTag("STANDARD_MACHINE_TAG");
+                machineItem.onLoaded += loaded =>
                 {
                     ModuleEffectHelper.ComputeAllModuleTempStat(moduleBay.childItems);
                     ModuleHelper.ComputeModuleEffect(moduleBay.childItems, loaded);
                     RefreshModuleDisplay(loaded);
                 };
 
-                RefreshModuleDisplay(machine);
+                RefreshModuleDisplay(machineItem);
             }
             
-            machine.onCycleEndSlotItemFunc = (item, _, __) => Advance(item);
-            ModHelper.SetSource(machine, Utils.ModId, Utils.ModName);
+            machineItem.onCycleEndSlotItemFunc = (item, _, __) => Advance(item);
+            ModHelper.SetSource(machineItem, Utils.ModId, Utils.ModName);
             
-            if (hasAdvancedUITooltip) qualityTooltipMachines.Add(machine, this);
-            return machine;
+            if (hasAdvancedUITooltip || itemSlots.Count != 0 || liquidSlots.Count != 0 || gasSlots.Count != 0) 
+                qualityTooltipMachines.Add(machineItem, this);
+            
+            return machineItem;
         }
         private void Advance(GameItem machine)
         {
@@ -440,11 +443,11 @@ namespace MoreChemicalExpansions.core.machine
         // ---- AdvancedUI ----
         private static readonly Harmony advancedQualityHarmony = new Harmony(Utils.ModId + ".machine-quality-tooltip");
         private static (MethodInfo read, MethodInfo postfix, MethodInfo row, FieldInfo bonuses, FieldInfo id, FieldInfo formulas, Action<GameItem> invalidate)? advancedQualityUi;
-        internal static void RegisterAdvancedUIQualityTooltip()
+        private static (MethodInfo read, MethodInfo postfix, MethodInfo inventory, MethodInfo slot, FieldInfo contents, FieldInfo entryId)? advancedSlotsUi;
+        
+        internal static void RegisterAdvancedUITooltip()
         {
             // 找到AdvancedUi取得类型
-            if (advancedQualityUi.HasValue) return;
-
             LoadedMod Lmod = ModLoader.Mods.Find(mod => mod.IsEnabled && mod.Manifest?.ID == "tinyblack.advancedui.prototype");
 
             if (Lmod?.Assembly == null) return;
@@ -461,9 +464,28 @@ namespace MoreChemicalExpansions.core.machine
             Type itemDataType = AccessTools.Method(captureType, "ReadItem")?.ReturnType;
             if (itemDataType == null) return;
             // chapter 2
-
+            RegisterAdvancedUIMod(readType, rowsType, apiType, itemDataType);
+            RegisterAdvancedUISlots(readType, itemDataType);
+        }
+        internal static void UnregisterAdvancedUIQualityTooltip()
+        {
+            if (advancedQualityUi.HasValue)
+            {
+                advancedQualityHarmony.Unpatch(advancedQualityUi.Value.read, advancedQualityUi.Value.postfix);
+                advancedQualityUi = null;
+            }
+            if (advancedSlotsUi.HasValue)
+            {
+                advancedQualityHarmony.Unpatch(advancedSlotsUi.Value.read, advancedSlotsUi.Value.postfix);
+                advancedSlotsUi = null;
+            }
+        }
+        /** 模组 */
+        private static void RegisterAdvancedUIMod(Type readType, Type rowsType, Type apiType, Type itemDataType)
+        {
+            if (advancedQualityUi.HasValue) return;
+            
             MethodInfo read = AccessTools.Method(readType, "Read", new[] { typeof(GameItem), itemDataType });
-
             MethodInfo row = AccessTools.Method(rowsType, "Row", new[]
             {
                 typeof(string), typeof(string), typeof(int),
@@ -477,7 +499,7 @@ namespace MoreChemicalExpansions.core.machine
             MethodInfo invalidate = AccessTools.Method(apiType, "Invalidate", new[] { typeof(GameItem) });
 
             if (read == null || row == null || bonuses == null || formulas == null || id == null || invalidate == null) return;
-            // chapter 3
+            // 取值
 
             MethodInfo postfix = AccessTools.Method(typeof(RecipeMachine), nameof(AppendAdvancedUIQuality));
 
@@ -485,18 +507,29 @@ namespace MoreChemicalExpansions.core.machine
 
             advancedQualityHarmony.Patch(read, postfix: new HarmonyMethod(postfix));
             advancedQualityUi = (read, postfix, row, bonuses, id, formulas, invalidateItem);
-            // chapter 4
         }
-
-        internal static void UnregisterAdvancedUIQualityTooltip()
+        /** 槽 */
+        private static void RegisterAdvancedUISlots(Type nativeDetails, Type itemData)
         {
-            if (!advancedQualityUi.HasValue) return;
+            if (advancedSlotsUi.HasValue) return;
 
-            advancedQualityHarmony.Unpatch(advancedQualityUi.Value.read, advancedQualityUi.Value.postfix);
+            MethodInfo read = AccessTools.Method(nativeDetails, "ReadProcessSlots", new[] { typeof(GameItem), itemData, typeof(bool) });
+            MethodInfo inventory = AccessTools.Method(nativeDetails, "Inventory", new[] { itemData, typeof(GameInventory), typeof(string), typeof(bool) });
+            MethodInfo slot = AccessTools.Method(nativeDetails, "Slot", new[] { itemData, typeof(GameItem), typeof(string), typeof(bool), typeof(double) });
 
-            advancedQualityUi = null;
+            FieldInfo contents = AccessTools.Field(itemData, "contents");
+            Type entryType = nativeDetails.Assembly.GetType("AdvancedUI.Prototype.Entry");
+            FieldInfo entryId = entryType == null ? null : AccessTools.Field(entryType, "id");
+
+            if (read == null || inventory == null || slot == null || contents == null || entryId == null)
+                return;
+
+            MethodInfo postfix = AccessTools.Method(typeof(RecipeMachine), nameof(AppendAdvancedUISlots));
+
+            advancedQualityHarmony.Patch(read, postfix: new HarmonyMethod(postfix));
+            advancedSlotsUi = (read, postfix, inventory, slot, contents, entryId);
         }
-
+        
         /** 实际取值 */
         private static void AppendAdvancedUIQuality(GameItem __0, object __1)
         {
@@ -520,7 +553,7 @@ namespace MoreChemicalExpansions.core.machine
                     "质量",
                     qualityPercent,
                     (double)owner.GetEffectiveQuality(__0),
-                    (double)owner.baseQuality,
+                    owner.baseBaseQuality,
                     owner.qualityTooltip.unit,
                     Utils.Text(owner.qualityTooltip.labelKey)
                 }));
@@ -543,7 +576,51 @@ namespace MoreChemicalExpansions.core.machine
                 ReplaceBonusFormulas(bonuses, Utils.ModId + ".machine-quality", owner.qualityTooltip.formulas?.Invoke(owner.baseQuality, qualityPercent, owner.GetEffectiveQuality(__0)));
             }
         }
-        
+        private static void AppendAdvancedUISlots(GameItem __0, object __1, bool __2)
+        {
+            if (!advancedSlotsUi.HasValue || __0 == null || !qualityTooltipMachines.TryGetValue(__0, out RecipeMachine owner)) 
+                return;
+
+            (MethodInfo read, MethodInfo postfix, MethodInfo inventory, MethodInfo slot, FieldInfo contents, FieldInfo entryId) ui = advancedSlotsUi.Value;
+            IList contents = (IList)ui.contents.GetValue(__1);
+            List<(int index, string id, string name, GameInventory inventory, bool isGas)> slots = new List<(int index, string id, string name, GameInventory inventory, bool isGas)>();
+
+            foreach (KeyValuePair<string, (int index, string name, bool isInput, GameGridInventory inventory)> slot in owner.itemSlots)
+                slots.Add((slot.Value.index, slot.Key, slot.Value.name, slot.Value.inventory, false));
+            
+            foreach (KeyValuePair<string, (int index, string name, bool isInput, GameSlotInventory inventory)> slot in owner.liquidSlots)
+                slots.Add((slot.Value.index, slot.Key, slot.Value.name, slot.Value.inventory, false));
+
+            foreach (KeyValuePair<string, (int index, string name, bool isInput, GameSlotInventory inventory)> slot in owner.gasSlots)
+                slots.Add((slot.Value.index, slot.Key, slot.Value.name, slot.Value.inventory, true));
+
+            slots.Sort((left, right) => left.index.CompareTo(right.index));
+
+            foreach ((int index, string id, string name, GameInventory inventory, bool isGas) slot in slots)
+            {
+                string entryId = Utils.ModId + ".machine-slot." + slot.id;
+                int firstNewEntry = contents.Count;
+
+                if (slot.inventory is GameSlotInventory singleSlot)
+                {
+                    GameItem child = singleSlot.childItem;
+
+                    if (slot.isGas && AdvancedUIGasTooltip.TryAppendMachineSlot(child, __1, entryId, slot.name))
+                    {
+                        continue;
+                    }
+
+                    ui.slot.Invoke(null, new[] { __1, child, slot.name, __2, 0d });
+                }
+                else
+                {
+                    ui.inventory.Invoke(null, new[] { __1, slot.inventory, slot.name, __2 });
+                }
+
+                if (contents.Count > firstNewEntry)
+                    ui.entryId.SetValue(contents[firstNewEntry], entryId);
+            }
+        }
         private static void ReplaceBonusFormulas(IList bonuses, string entryId, IEnumerable<string> lines)
         {
             if (lines == null)
