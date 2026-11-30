@@ -6,7 +6,7 @@ namespace MoreChemicalExpansions.main.machines
     public sealed class SortingMachine : RecipeMachine
     {
 
-        private SortingMachine() : base(powerPerCycle: 6, workPerCycle: 1)
+        private SortingMachine() : base(6, 1,1)
         {
             this.addModuleBay(
                     shape: new[]
@@ -21,6 +21,22 @@ namespace MoreChemicalExpansions.main.machines
                 .addItemSlot(2, "item_output", 6, 6)
                 .SetEfficiencyModule(true)
                 .SetPerformanceModule(true)
+                .SetQualityModuleConverter((basis, percent) => basis + percent / 25)
+                .setEfficiencyTooltip((basis, percent, current) => new[]
+                {
+                    Utils.Text("mce.sorting_machine.tooltip.efficiency", basis, percent, current)
+                })
+                .setPerformanceTooltip((basis, percent, current) => new[]
+                {
+                    Utils.Text("mce.sorting_machine.tooltip.performance", basis, percent, current)
+                })
+                .setQualityTooltip(
+                    "配方概率 +",
+                    "%",
+                    (basis, percent, current) => new[]
+                    {
+                        Utils.Text("mce.sorting_machine.tooltip.quality", basis, percent, current)
+                    })
                 .RegisterRecipes(new MachineRecipe(
                 id: "mce_sort_junk",
                 priority: 0,

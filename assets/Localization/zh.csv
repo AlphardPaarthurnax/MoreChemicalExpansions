@@ -20,3 +20,6 @@ mce.mixed_polyolefin_powder.name,混合聚烯烃粉
 
 mce.sorting_machine.name,分选机
 mce.sorting_machine.description,将大块固体分拣回收。
+mce.sorting_machine.tooltip.efficiency,基础耗电 {0} − 向零取整({0} × {1}%)，最低为 1，结果 {2}
+mce.sorting_machine.tooltip.performance,基础工量 {0} + 向零取整({0} × {1}%)，最低为 1，结果 {2}
+mce.sorting_machine.tooltip.quality,基础质量 {0} + 向零取整({1}% ÷ 25%)，最低为 1，结果 {2}

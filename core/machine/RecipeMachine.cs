@@ -1,5 +1,10 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
 using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.core.gas;
 using MoreChemicalExpansions.core.items;
@@ -11,6 +16,8 @@ namespace MoreChemicalExpansions.core.machine
         private const string RecipeTag = "MCE_MACHINE_RECIPE";
         private const string ProgressTag = "MCE_MACHINE_PROGRESS";
 
+        private static readonly ConditionalWeakTable<GameItem, RecipeMachine> qualityTooltipMachines = new ConditionalWeakTable<GameItem, RecipeMachine>();
+        
         private readonly GameSlotInventory Battery;
         private readonly Dictionary<string, (int index,GameGridInventory inventory)> itemSlots = new Dictionary<string, (int index,GameGridInventory inventory)>();
         private readonly Dictionary<string, (int index,GameSlotInventory inventory)> liquidSlots = new Dictionary<string, (int index,GameSlotInventory inventory)>();
@@ -18,6 +25,7 @@ namespace MoreChemicalExpansions.core.machine
         private readonly List<(int index, MachineryPanel panel)> customPanels = new List<(int index, MachineryPanel panel)>();
         private readonly int powerPerCycle;
         private readonly int workPerCycle;
+        private int baseQuality;
         private readonly List<MachineRecipe> machineRecipe = new List<MachineRecipe>();
         private bool repeatUntilBlocked = false;
         
@@ -27,15 +35,19 @@ namespace MoreChemicalExpansions.core.machine
         private bool qualityModuleEnabled = false;
         private Func<int, int, int> efficiencyModuleConverter = (basePower, percent) => basePower - basePower * percent / 100;
         private Func<int, int, int> performanceModuleConverter = (baseWork, percent) => baseWork + baseWork * percent / 100;
-        private Func<int, int, int> qualityModuleConverter = (baseQuality, percent) => percent;
-        private (string labelKey, string unit, int baseQuality, Func<int, int, int, IEnumerable<string>> formulas) qualityTooltip;
+        private Func<int, int, int> qualityModuleConverter = (baseQuality, percent) => baseQuality;
+        private Func<int, int, int, IEnumerable<string>> efficiencyTooltipFormulas;
+        private Func<int, int, int, IEnumerable<string>> performanceTooltipFormulas;
+        private (string labelKey, string unit, Func<int, int, int, IEnumerable<string>> formulas) qualityTooltip;
+        private bool hasAdvancedUITooltip => qualityTooltip.labelKey != null || efficiencyTooltipFormulas != null || performanceTooltipFormulas != null;
                                                                                                                                                                  
-        public RecipeMachine(int powerPerCycle, int workPerCycle)
+        public RecipeMachine(int powerPerCycle, int workPerCycle, int baseQuality)
         {
             if (powerPerCycle < 0 || workPerCycle <= 0) return;
 
             this.powerPerCycle = powerPerCycle;
             this.workPerCycle = workPerCycle;
+            this.baseQuality = baseQuality;
             
             if (powerPerCycle != 0) Battery = new GameSlotInventory();
         }
@@ -115,10 +127,20 @@ namespace MoreChemicalExpansions.core.machine
             qualityModuleEnabled = enabled;
             return this;
         }
-        public RecipeMachine setQualityTooltip(string labelKey, string unit, int baseQuality, Func<int, int, int, IEnumerable<string>> formulas = null)
+        public RecipeMachine setEfficiencyTooltip(Func<int, int, int, IEnumerable<string>> formulas)
+        {
+            efficiencyTooltipFormulas = formulas;
+            return this;
+        }
+        public RecipeMachine setPerformanceTooltip(Func<int, int, int, IEnumerable<string>> formulas)
+        {
+            performanceTooltipFormulas = formulas;
+            return this;
+        }
+        public RecipeMachine setQualityTooltip(string labelKey, string unit, Func<int, int, int, IEnumerable<string>> formulas = null)
         {
             qualityModuleEnabled = true;
-            qualityTooltip = (labelKey, unit, baseQuality, formulas);
+            qualityTooltip = (labelKey, unit, formulas);
             return this;
         }
         public RecipeMachine SetEfficiencyModuleConverter(Func<int, int, int> converter)
@@ -153,10 +175,10 @@ namespace MoreChemicalExpansions.core.machine
         }
         private int GetEffectiveQuality(GameItem machine)
         {
-            if (moduleBay == null || !qualityModuleEnabled) return 1;
+            if (moduleBay == null || !qualityModuleEnabled) return baseQuality;
 
             int percent = machine.GetTagReadonly("TOTAL_PERCENTAGE_QUALITY_BONUS_INT").GetInt();
-            return qualityModuleConverter(1, percent);
+            return Math.Max(1, qualityModuleConverter(baseQuality, percent));
         }
         private static int SyncModulePercent(GameItem machine, string tagName, bool enabled)
         {
@@ -189,7 +211,9 @@ namespace MoreChemicalExpansions.core.machine
                 machine.ModifyTag("BASE_PROCESSING_SPEED_TAG", tag => tag.Enable().SetInt(workPerCycle), true);
                 machine.ModifyTag("CURRENT_PROCESSING_SPEED_TAG", tag => tag.Enable().SetInt(work), true);
             }
-
+            
+            if (hasAdvancedUITooltip && advancedQualityUi.HasValue)
+                advancedQualityUi.Value.invalidate(machine);
         }
         Dictionary<string, Dictionary<int, int>> itemInventory = new Dictionary<string, Dictionary<int, int>>();
         public void getInventory()
@@ -359,6 +383,8 @@ namespace MoreChemicalExpansions.core.machine
             
             machine.onCycleEndSlotItemFunc = (item, _, __) => Advance(item);
             ModHelper.SetSource(machine, Utils.ModId, Utils.ModName);
+            
+            if (hasAdvancedUITooltip) qualityTooltipMachines.Add(machine, this);
             return machine;
         }
         private void Advance(GameItem machine)
@@ -409,6 +435,128 @@ namespace MoreChemicalExpansions.core.machine
             }
             
             return false;
+        }
+        
+        // ---- AdvancedUI ----
+        private static readonly Harmony advancedQualityHarmony = new Harmony(Utils.ModId + ".machine-quality-tooltip");
+        private static (MethodInfo read, MethodInfo postfix, MethodInfo row, FieldInfo bonuses, FieldInfo id, FieldInfo formulas, Action<GameItem> invalidate)? advancedQualityUi;
+        internal static void RegisterAdvancedUIQualityTooltip()
+        {
+            // 找到AdvancedUi取得类型
+            if (advancedQualityUi.HasValue) return;
+
+            LoadedMod Lmod = ModLoader.Mods.Find(mod => mod.IsEnabled && mod.Manifest?.ID == "tinyblack.advancedui.prototype");
+
+            if (Lmod?.Assembly == null) return;
+
+            Assembly assembly = Lmod.Assembly;
+            Type captureType = assembly.GetType("AdvancedUI.Prototype.Capture");
+            Type readType = assembly.GetType("AdvancedUI.Prototype.NativeDetails");
+            Type rowsType = assembly.GetType("AdvancedUI.Prototype.BonusRows");
+            Type apiType = assembly.GetType("AdvancedUI.Api.AUIProperties");
+            
+            if (captureType == null || readType == null || rowsType == null || apiType == null) return;
+            // chapter 1
+
+            Type itemDataType = AccessTools.Method(captureType, "ReadItem")?.ReturnType;
+            if (itemDataType == null) return;
+            // chapter 2
+
+            MethodInfo read = AccessTools.Method(readType, "Read", new[] { typeof(GameItem), itemDataType });
+
+            MethodInfo row = AccessTools.Method(rowsType, "Row", new[]
+            {
+                typeof(string), typeof(string), typeof(int),
+                typeof(double), typeof(double), typeof(string), typeof(string)
+            });
+
+            FieldInfo bonuses = AccessTools.Field(itemDataType, "bonuses");
+            FieldInfo formulas = row == null ? null : AccessTools.Field(row.ReturnType, "formulas");
+            FieldInfo id = row == null ? null : AccessTools.Field(row.ReturnType, "id");
+
+            MethodInfo invalidate = AccessTools.Method(apiType, "Invalidate", new[] { typeof(GameItem) });
+
+            if (read == null || row == null || bonuses == null || formulas == null || id == null || invalidate == null) return;
+            // chapter 3
+
+            MethodInfo postfix = AccessTools.Method(typeof(RecipeMachine), nameof(AppendAdvancedUIQuality));
+
+            Action<GameItem> invalidateItem = (Action<GameItem>)invalidate.CreateDelegate(typeof(Action<GameItem>));
+
+            advancedQualityHarmony.Patch(read, postfix: new HarmonyMethod(postfix));
+            advancedQualityUi = (read, postfix, row, bonuses, id, formulas, invalidateItem);
+            // chapter 4
+        }
+
+        internal static void UnregisterAdvancedUIQualityTooltip()
+        {
+            if (!advancedQualityUi.HasValue) return;
+
+            advancedQualityHarmony.Unpatch(advancedQualityUi.Value.read, advancedQualityUi.Value.postfix);
+
+            advancedQualityUi = null;
+        }
+
+        /** 实际取值 */
+        private static void AppendAdvancedUIQuality(GameItem __0, object __1)
+        {
+            // 获取 RecipeMachine
+            if (!advancedQualityUi.HasValue || __0 == null || !qualityTooltipMachines.TryGetValue(__0, out RecipeMachine owner))
+                return;
+
+            if (owner.moduleBay == null)
+                return;
+
+            IList bonuses = (IList)advancedQualityUi.Value.bonuses.GetValue(__1);
+            
+            // 写条目
+            if (owner.qualityModuleEnabled && owner.qualityTooltip.labelKey != null && bonuses.Cast<object>().All(entry => (string)advancedQualityUi.Value.id.GetValue(entry) != Utils.ModId + ".machine-quality"))
+            {
+                int qualityPercent = __0.GetTagReadonly("TOTAL_PERCENTAGE_QUALITY_BONUS_INT").GetInt();
+
+                bonuses.Add(advancedQualityUi.Value.row.Invoke(null, new object[]
+                {
+                    Utils.ModId + ".machine-quality",
+                    "质量",
+                    qualityPercent,
+                    (double)owner.GetEffectiveQuality(__0),
+                    (double)owner.baseQuality,
+                    owner.qualityTooltip.unit,
+                    Utils.Text(owner.qualityTooltip.labelKey)
+                }));
+            }
+
+            // 写提示
+            if (owner.Battery != null && owner.efficiencyModuleEnabled && owner.efficiencyTooltipFormulas != null)
+            {
+                int efficiencyPercent = __0.GetTagReadonly("TOTAL_PERCENTAGE_POWER_BONUS_INT").GetInt();
+                ReplaceBonusFormulas(bonuses, "machine-energy", owner.efficiencyTooltipFormulas(owner.powerPerCycle, efficiencyPercent, owner.GetEffectivePower(__0)));
+            }
+            if (owner.performanceModuleEnabled && owner.performanceTooltipFormulas != null)
+            {
+                int performancePercent = __0.GetTagReadonly("TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT").GetInt();
+                ReplaceBonusFormulas(bonuses, "machine-speed", owner.performanceTooltipFormulas(owner.workPerCycle, performancePercent, owner.GetEffectiveWork(__0)));
+            }
+            if (owner.qualityModuleEnabled && owner.qualityTooltip.labelKey != null)
+            {
+                int qualityPercent = __0.GetTagReadonly("TOTAL_PERCENTAGE_QUALITY_BONUS_INT").GetInt();
+                ReplaceBonusFormulas(bonuses, Utils.ModId + ".machine-quality", owner.qualityTooltip.formulas?.Invoke(owner.baseQuality, qualityPercent, owner.GetEffectiveQuality(__0)));
+            }
+        }
+        
+        private static void ReplaceBonusFormulas(IList bonuses, string entryId, IEnumerable<string> lines)
+        {
+            if (lines == null)
+                return;
+
+            foreach (object entry in bonuses)
+            {
+                if ((string)advancedQualityUi.Value.id.GetValue(entry) != entryId)
+                    continue;
+
+                advancedQualityUi.Value.formulas.SetValue(entry, new List<string>(lines));
+                return;
+            }
         }
     }
 }

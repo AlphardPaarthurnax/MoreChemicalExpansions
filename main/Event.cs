@@ -1,4 +1,5 @@
-﻿using MoreChemicalExpansions.main.items;
+﻿using MoreChemicalExpansions.core.machine;
+using MoreChemicalExpansions.main.items;
 using MoreChemicalExpansions.main.liquids;
 using MoreChemicalExpansions.main.recipes;
 
@@ -19,10 +20,13 @@ namespace MoreChemicalExpansions.main
 
         public static void OnDisable() {
             ModHook.OnModItemDirectoryInit -= ABSItems.RegisterItems;
+            
+            RecipeMachine.UnregisterAdvancedUIQualityTooltip();
         }
         
         public static void OnModAssetsLoaded(LoadedMod mod)
         {
+            RecipeMachine.RegisterAdvancedUIQualityTooltip();
             // Reg Liquid
             ABSLiquids.RegisterLiquids();
             ABSItems.PrepareSprites(mod);
