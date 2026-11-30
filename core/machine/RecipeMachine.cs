@@ -67,7 +67,14 @@ namespace MoreChemicalExpansions.core.machine
         {
             if (itemSlots.ContainsKey(id)) return this;
             GameGridInventory itemSlot = new GameGridInventory(width, height);
-            itemSlot.mayInventoryAddItemFunc = (item, _) => GeneralHelper.IsItemOwned(item);
+            
+            itemSlot.EnableTag("NO_HOPPER_INVENTORY_TAG");
+            itemSlot.slotPriorityFunc = (_, __, ___) => isInput ? 10 : 5;
+            itemSlot.mayInventoryAddItemFunc = (item, _) => 
+                GeneralHelper.IsItemOwned(item) && 
+                (item.parentInventory == null || (!Utils.IsBattery(item) && !Utils.IsModule(item))) && 
+                (isInput || (IsPossibleItemOutput(id, item) && (item.parentInventory == null || (!Utils.IsLiquidContainer(item) && !GasStorage.IsContainer(item)))));
+            
             itemSlots.Add(id, (index, name, isInput, itemSlot));
             return this;
         }
@@ -75,7 +82,10 @@ namespace MoreChemicalExpansions.core.machine
         {
             if(liquidSlots.ContainsKey(id)) return this;
             GameSlotInventory liquidSlot = new GameSlotInventory(width, height);
-            liquidSlot.mayInventoryAddItemFunc = (item, _) => GeneralHelper.IsItemOwned(item) && item.IsTag("LIQUID_CONTAINER_TAG");
+            
+            liquidSlot.slotPriorityFunc = (_, __, ___) => isInput ? 30 : 20;
+            liquidSlot.mayInventoryAddItemFunc = (item, _) => Utils.CanUseMaterialSlot(item) && Utils.IsLiquidContainer(item);
+            
             liquidSlots.Add(id, (index, name, isInput, liquidSlot));
             return this;
         }
@@ -83,7 +93,10 @@ namespace MoreChemicalExpansions.core.machine
         {
             if(gasSlots.ContainsKey(id)) return this;
             GameSlotInventory gasSlot = new GameSlotInventory(width, height);
-            gasSlot.mayInventoryAddItemFunc = (item, _) => GeneralHelper.IsItemOwned(item) && GasStorage.IsContainer(item);
+            
+            gasSlot.slotPriorityFunc = (_, __, ___) => isInput ? 30 : 20;
+            gasSlot.mayInventoryAddItemFunc = (item, _) => Utils.CanUseMaterialSlot(item) && !Utils.IsLiquidContainer(item) && GasStorage.IsContainer(item);
+            
             gasSlots.Add(id, (index, name, isInput, gasSlot));
             return this;
         }
@@ -345,6 +358,16 @@ namespace MoreChemicalExpansions.core.machine
             repeatUntilBlocked = b;
             return this;
         }
+        private bool IsPossibleItemOutput(string slotId, GameItem item)
+        {
+            if (item.identifier == null) return false;
+
+            int index = ItemRegistry.getIndexfromItemId(item.identifier);
+            if (index < 0) return false;
+
+            int uid = ItemRegistry.getUIDfromID(index);
+            return machineRecipe.Any(recipe => recipe.CanOutputItem(slotId, uid));
+        }
         protected GameItem OnCreateItem(string id, string name, string description, string atlas, string sprite)
         {
             machineItem = ItemDirectory.CreateEmptyItem(id);
@@ -368,8 +391,7 @@ namespace MoreChemicalExpansions.core.machine
             
             if (moduleBay != null)
             {
-                MachineHelper.SetupModuleBay(
-                    moduleBay, machineItem, () => RefreshModuleDisplay(machineItem));
+                MachineHelper.SetupModuleBay(moduleBay, machineItem, () => RefreshModuleDisplay(machineItem));
 
                 machineItem.EnableTag("STANDARD_MACHINE_TAG");
                 machineItem.onLoaded += loaded =>

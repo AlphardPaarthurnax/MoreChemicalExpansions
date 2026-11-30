@@ -79,5 +79,9 @@ namespace MoreChemicalExpansions.core
 
             return result;
         }
+        public static bool IsBattery(GameItem item) => item.IsTag("power_source_item");
+        public static bool IsModule(GameItem item) => item.IsTag("MODULE_TAG") || item.IsTag("MODULE_TYPE_UNIVERSAL");
+        public static bool IsLiquidContainer(GameItem item) => item.IsTag("LIQUID_CONTAINER_TAG");
+        public static bool CanUseMaterialSlot(GameItem item) => GeneralHelper.IsItemOwned(item) && !IsBattery(item) && !IsModule(item);
     }
 }

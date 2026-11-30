@@ -65,6 +65,10 @@ namespace MoreChemicalExpansions.core.machine
                 }
             }
         }
+        internal bool CanOutputItem(string slotId, int itemUid)
+        {
+            return outcomes.Exists(output => output.slot == slotId && output.id == itemUid && output.amount > 0);
+        }
         public MachineRecipe setMatcher(Func<Dictionary<string, Dictionary<int, int>>, bool> matcher)
         {
             this.matcher = matcher;

@@ -26,11 +26,11 @@ namespace MoreChemicalExpansions.main.machines
                     Utils.Text("mce.sorting_machine.tooltip.efficiency", basis, percent, current)
                 })
                 .setQualityTooltip(
-                    "产出概率",
+                    "mce.sorting_machine.tooltip.quality.label",
                     "%",
                     (basis, percent, current) => new[]
                     {
-                        Utils.Text("mce.sorting_machine.tooltip.quality", basis, percent, current)
+                        Utils.Text("mce.sorting_machine.tooltip.quality.text", basis, percent, current)
                     })
                 .RegisterRecipes(new MachineRecipe(
                 id: "mce_sort_junk",
