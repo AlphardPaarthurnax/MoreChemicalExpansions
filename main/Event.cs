@@ -30,6 +30,7 @@ namespace MoreChemicalExpansions.main
             // Reg Liquid
             ABSLiquids.RegisterLiquids();
             ABSItems.PrepareSprites(mod);
+            Resources.LoadSprites(mod);
         }
         
         public static void OnLootTablesLoaded()

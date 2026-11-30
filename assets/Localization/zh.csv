@@ -20,3 +20,5 @@ mce.sorting_machine.tooltip.quality.text,产出概率 = 配方概率 + 向下取
 mce.sorting_machine.item_input,物品输入
 mce.sorting_machine.item_output,物品输出
 mce.sorting_machine.module,插件槽
+mce.sorting_machine.batch,控制面板
+mce.sorting_machine.batch.text,批处理

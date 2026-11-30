@@ -28,6 +28,9 @@
       <HintPath>$(GameManaged)\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>..\..\..\Steam\steamapps\common\Probably Stolen\Probably Stolen_Data\Managed\Unity.TextMeshPro.dll</HintPath>
+    </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
@@ -56,12 +59,15 @@
     <Compile Include="main\liquids\ABSLiquids.cs" />
     <Compile Include="main\machines\SortingMachine.cs" />
     <Compile Include="main\recipes\ChemRecipes.cs" />
+    <Compile Include="main\Resources.cs" />
     <Compile Include="MoreChemicalExpansions.cs" />
-    <Folder Include="assets\Sounds\" />
     <Content Include="assets\**\*">
       <TargetPath>%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>..\..\..\Steam\steamapps\common\Probably Stolen\Probably Stolen_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
+    </Reference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Target Name="CheckGameDirectory" BeforeTargets="ResolveAssemblyReferences" Condition="'$(DesignTimeBuild)' != 'true'">

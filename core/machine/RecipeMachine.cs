@@ -28,7 +28,7 @@ namespace MoreChemicalExpansions.core.machine
         private int baseQuality;
         public double baseBaseQuality = 0d;
         private readonly List<MachineRecipe> machineRecipe = new List<MachineRecipe>();
-        private bool repeatUntilBlocked = false;
+        private bool enableBatching = false;
         
         private GameGridInventory moduleBay;
         private string moduleBayName;
@@ -353,9 +353,9 @@ namespace MoreChemicalExpansions.core.machine
             customPanels.Add((index, panel));
             return this;
         }
-        public RecipeMachine canRepeatUntilBlocked(bool b)
+        public RecipeMachine EnableBatching(bool b)
         {
-            repeatUntilBlocked = b;
+            enableBatching = b;
             return this;
         }
         private bool IsPossibleItemOutput(string slotId, GameItem item)
@@ -414,7 +414,7 @@ namespace MoreChemicalExpansions.core.machine
         }
         private void Advance(GameItem machine)
         {
-            while (RunRecipe(machine) && repeatUntilBlocked) { }
+            while (RunRecipe(machine) && enableBatching) { }
         }
         private bool RunRecipe(GameItem machine)
         {
