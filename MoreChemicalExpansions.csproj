@@ -57,6 +57,7 @@
     <Compile Include="main\Event.cs" />
     <Compile Include="main\items\ABSItems.cs" />
     <Compile Include="main\liquids\ABSLiquids.cs" />
+    <Compile Include="main\machines\PyrolyzingFurnace.cs" />
     <Compile Include="main\machines\SortingMachine.cs" />
     <Compile Include="main\recipes\ChemRecipes.cs" />
     <Compile Include="main\Resources.cs" />
@@ -67,6 +68,9 @@
     </Content>
     <Reference Include="UnityEngine.ImageConversionModule">
       <HintPath>..\..\..\Steam\steamapps\common\Probably Stolen\Probably Stolen_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>..\..\..\Steam\steamapps\common\Probably Stolen\Probably Stolen_Data\Managed\UnityEngine.UI.dll</HintPath>
     </Reference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

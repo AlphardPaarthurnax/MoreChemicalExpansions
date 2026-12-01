@@ -9,6 +9,7 @@ namespace MoreChemicalExpansions.main
         public static Sprite shilka_lightOff;
         public static Sprite shilka_buttonOn;
         public static Sprite shilka_buttonOff;
+        public static Sprite[] Knob10Frame = new Sprite[10];
         
         internal static void LoadSprites(LoadedMod mod)
         {
@@ -17,6 +18,11 @@ namespace MoreChemicalExpansions.main
             shilka_lightOff  = LoadSprite(ui, "dislight.png");
             shilka_buttonOn  = LoadSprite(ui, "button.png");
             shilka_buttonOff = LoadSprite(ui, "disbutton.png");
+            
+            for (int i = 0; i < Knob10Frame.Length; i++)
+            {
+                Knob10Frame[i] = LoadSprite(ui, $"ring_{i}_128.png");
+            }
         }
         
         private static Sprite LoadSprite(string folder, string fileName)

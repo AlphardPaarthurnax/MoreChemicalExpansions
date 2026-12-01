@@ -13,6 +13,7 @@ namespace MoreChemicalExpansions.main.items
             Utils.FitSpriteToGrid(mod, "rubbish_cl_plastic", 2, 2);
             
             Utils.FitSpriteToGrid(mod, "sorting_machine", 3, 3);
+            Utils.FitSpriteToGrid(mod, "pyrolyzing_furnace", 4, 2);
         }
 
         internal static void RegisterItems(ModItemDirectory directory)
@@ -21,6 +22,7 @@ namespace MoreChemicalExpansions.main.items
             ItemRegistry.Register(directory, "MCE_CIRubbishPlastic", CIRubbishPlastic);
             
             ItemRegistry.Register(directory, "MCE_SortingMachine", SortingMachine.Create);
+            ItemRegistry.Register(directory, "MCE_PyrolyzingFurnace", PyrolyzingFurnace.Create);
         }
         
         private static GameItem RubbishPlastic()
