@@ -21,7 +21,7 @@ namespace MoreChemicalExpansions.main
             
             for (int i = 0; i < Knob10Frame.Length; i++)
             {
-                Knob10Frame[i] = LoadSprite(ui, $"ring_{i}_128.png");
+                Knob10Frame[i] = LoadSprite(ui, $"ring_{i}.png");
             }
         }
         

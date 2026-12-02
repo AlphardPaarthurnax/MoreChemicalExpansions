@@ -31,3 +31,11 @@ mce.pyrolyzing_furnace.item_output,物品输出舱
 mce.pyrolyzing_furnace.liquid_output,物品输出舱
 mce.pyrolyzing_furnace.gas_output,废气收集
 mce.pyrolyzing_furnace.control,控制面板
+
+mce.pyrolyzing_furnace.target_temperature,目标温度
+mce.pyrolyzing_furnace.furnace_temperature,炉内温度
+mce.pyrolyzing_furnace.feed_temperature,原料温度
+mce.pyrolyzing_furnace.running,运行中
+mce.pyrolyzing_furnace.locked,锁定
+mce.pyrolyzing_furnace.run_switch,启停
+mce.pyrolyzing_furnace.lock_switch,锁定

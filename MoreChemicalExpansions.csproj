@@ -53,6 +53,10 @@
     <Compile Include="core\items\ItemRegistry.cs" />
     <Compile Include="core\machine\MachineRecipe.cs" />
     <Compile Include="core\machine\RecipeMachine.cs" />
+    <Compile Include="core\ui\Knob.cs" />
+    <Compile Include="core\ui\Light.cs" />
+    <Compile Include="core\ui\NumberText.cs" />
+    <Compile Include="core\ui\ToggleButton.cs" />
     <Compile Include="core\Utils.cs" />
     <Compile Include="main\Event.cs" />
     <Compile Include="main\items\ABSItems.cs" />
