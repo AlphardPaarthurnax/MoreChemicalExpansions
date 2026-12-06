@@ -13,34 +13,35 @@ namespace MoreChemicalExpansions.main
         
         internal static void LoadSprites(LoadedMod mod)
         {
-            string ui = Path.Combine(mod.FolderPath, "Textures", "UI");
-            shilka_lightOn   = LoadSprite(ui, "light.png");
-            shilka_lightOff  = LoadSprite(ui, "dislight.png");
-            shilka_buttonOn  = LoadSprite(ui, "button.png");
-            shilka_buttonOff = LoadSprite(ui, "disbutton.png");
-            
+            shilka_lightOn   = LoadSprite(mod, "light.png");
+            shilka_lightOff  = LoadSprite(mod, "dislight.png");
+            shilka_buttonOn  = LoadSprite(mod, "button.png");
+            shilka_buttonOff = LoadSprite(mod, "disbutton.png");
+        
             for (int i = 0; i < Knob10Frame.Length; i++)
             {
-                Knob10Frame[i] = LoadSprite(ui, $"ring_{i}.png");
+                Knob10Frame[i] = LoadSprite(mod, $"ring_{i}.png");
             }
         }
         
-        private static Sprite LoadSprite(string folder, string fileName)
+        private static Sprite LoadSprite(LoadedMod mod, string fileName, float pixelsPerUnit = 400.0f)
         {
-            string path = Path.Combine(folder, fileName);
-            byte[] data = File.ReadAllBytes(path);
+            string path = Path.Combine("Textures", "UI", fileName);
+            byte[] data = ModHelper.ReadModFileBytes(mod.Manifest.ID, path) ?? throw new FileNotFoundException("找不到贴图：", path);
+
             Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
 
             if (!ImageConversion.LoadImage(texture, data))
             {
                 Object.Destroy(texture);
+                throw new FileNotFoundException("贴图解码错误：", path);;
             }
 
             texture.filterMode = FilterMode.Point;
             texture.wrapMode = TextureWrapMode.Clamp;
 
             Rect rect = new Rect(0, 0, texture.width, texture.height);
-            return Sprite.Create(texture, rect, new Vector2(0.5f, 0.5f), 400f, 0, SpriteMeshType.FullRect);
+            return Sprite.Create(texture, rect, new Vector2(0.5f, 0.5f), pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
     }
 }

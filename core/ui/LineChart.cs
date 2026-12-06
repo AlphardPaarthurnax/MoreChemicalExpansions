@@ -9,17 +9,18 @@ namespace MoreChemicalExpansions.core.ui
 {
     public sealed class LineChart : IDisposable
     {
+        private sealed class Series
+        {
+            public Func<double, double, IEnumerable<(double x, double? y)>> GetPoints;
+            public Action<PixelCanvas, Vector2[], RectInt?> Draw;
+        }
+        
+        private readonly List<Series> series = new List<Series>();
+        
         private const int LeftMargin = 26;
         private const int RightMargin = 4;
         private const int TopMargin = 4;
         private const int BottomMargin = 10;
-
-        private sealed class Line
-        {
-            public RingBuffer<(double x, double? y)> Data;
-            public Color32 Color;
-            public int Thickness;
-        }
 
         private readonly PixelCanvas canvas;
         private readonly RectInt plotArea;
@@ -30,9 +31,9 @@ namespace MoreChemicalExpansions.core.ui
 
         private Color32 backgroundColor = new Color32(21, 28, 32, 255);
         private Color32 axisColor = new Color32(145, 160, 165, 255);
-        private bool dirty = true;
+        public bool dirty = true;
         private bool disposed;
-
+        
         public GridPixelElement Element => canvas.Element;
 
         public LineChart(int width, int height, int resolutionScale = 1)
@@ -50,17 +51,14 @@ namespace MoreChemicalExpansions.core.ui
             yAxis.Bind(canvas, Axis.AxisOrientation.Vertical);
             Element.handler.gameObject.AddComponent<LineChartLifetime>().Chart = this;
         }
-
         public LineChart SetXAxis(Axis axis)
         {
             return SetAxis(ref xAxis, axis, Axis.AxisOrientation.Horizontal);
         }
-
         public LineChart SetYAxis(Axis axis)
         {
             return SetAxis(ref yAxis, axis, Axis.AxisOrientation.Vertical);
         }
-
         private LineChart SetAxis(ref Axis current, Axis next, Axis.AxisOrientation orientation)
         {
             if (disposed)
@@ -76,7 +74,6 @@ namespace MoreChemicalExpansions.core.ui
             dirty = true;
             return this;
         }
-
         public LineChart SetColors(Color32 background, Color32 axes)
         {
             backgroundColor = background;
@@ -84,7 +81,63 @@ namespace MoreChemicalExpansions.core.ui
             dirty = true;
             return this;
         }
+        public LineChart AddLine(Func<double, double, IEnumerable<(double x, double? y)>> getPoints, Action<PixelCanvas, Vector2[], RectInt?> draw)
+        {
+            if (disposed)
+                throw new ObjectDisposedException(nameof(LineChart));
 
+            series.Add(new Series
+            {
+                GetPoints = getPoints ?? throw new ArgumentNullException(nameof(getPoints)),
+                Draw = draw ?? throw new ArgumentNullException(nameof(draw))
+            });
+            dirty = true;
+            return this;
+        }
+        public double GetHighestY()
+        {
+            double xMin = xAxis.Min;
+            double xMax = xAxis.ResolveMax();
+            double highest = yAxis.Min;
+
+            foreach (Series entry in series)
+            {
+                foreach ((double x, double? y) in entry.GetPoints(xMin, xMax))
+                {
+                    if (!(x >= xMin && x <= xMax) || !y.HasValue)
+                        continue;
+
+                    double value = y.Value;
+                    if (!double.IsNaN(value) && !double.IsInfinity(value))
+                        highest = Math.Max(highest, value);
+                }
+            }
+            return highest;
+        }
+        private void DrawSeries(Series entry, double xMax, double yMax)
+        {
+            List<Vector2> run = new List<Vector2>();
+            foreach ((double x, double? y) in entry.GetPoints(xAxis.Min, xMax))
+            {
+                if (y.HasValue)
+                {
+                    float px = (float)(plotArea.xMin + (x - xAxis.Min) / (xMax - xAxis.Min) * (plotArea.width - 1));
+                    float py = (float)(plotArea.yMin + (y.Value - yAxis.Min) / (yMax - yAxis.Min) * (plotArea.height - 1));
+
+                    if (!float.IsNaN(px) && !float.IsInfinity(px) && !float.IsNaN(py) && !float.IsInfinity(py))
+                    {
+                        run.Add(new Vector2(px, py));
+                        continue;
+                    }
+                }
+                if (run.Count >= 2)
+                    entry.Draw(canvas, run.ToArray(), plotArea);
+                run.Clear();
+            }
+            if (run.Count >= 2)
+                entry.Draw(canvas, run.ToArray(), plotArea);
+            run.Clear();
+        }
         public void Refresh()
         {
             if (disposed)
@@ -98,6 +151,8 @@ namespace MoreChemicalExpansions.core.ui
             canvas.Clear(backgroundColor);
             xAxis.Draw(plotArea, xMax, axisColor);
             yAxis.Draw(plotArea, yMax, axisColor);
+            foreach (Series entry in series)
+                DrawSeries(entry, xMax, yMax);
             canvas.Apply();
 
             lastXMax = xMax;

@@ -1,14 +1,34 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Globalization;
 using MoreChemicalExpansions.core;
+using MoreChemicalExpansions.core.data;
 using MoreChemicalExpansions.core.machine;
 using MoreChemicalExpansions.core.ui;
+using UnityEngine;
 using UnityEngine.EventSystems;
+using Light = MoreChemicalExpansions.core.ui.Light;
 
 namespace MoreChemicalExpansions.main.machines
 {
     public sealed class PyrolyzingFurnace : RecipeMachine
     {
+        private const double AMBIENT_TEMPERATURE = ChemicalHelper.AMBIENT_TEMPERATURE;
+        private const double HEATING_PER_SECOND = 40d;
+        private const double FURNACE_HEAT_CAPACITY = 12d;
+        private const double FEED_HEAT_CAPACITY = 4d;
+        private const double HEAT_CONDUCTANCE = 0.5d;
+
+        private static readonly System.Random CoolingRandom = new System.Random();
+        private readonly double coolingVariation = (CoolingRandom.NextDouble() - 0.5d) * 0.04d;
+
+        private double furnaceTemperature = AMBIENT_TEMPERATURE;
+        private double? feedTemperature;
+        private long previousSolidUnits;
+        private bool chartOpen;
+        
+        private readonly RingBuffer<(double furnace, double? feed)> temperatureHistory = new RingBuffer<(double furnace, double? feed)>(31);
+        
         private readonly LineChart temperatureChart;
         
         private readonly NumberText targetReadout = new NumberText(3, 10, false, 0d, 1);
@@ -25,24 +45,40 @@ namespace MoreChemicalExpansions.main.machines
         
         private PyrolyzingFurnace() : base(0, 1,0)
         {
-            temperatureChart = new LineChart(128, 64, resolutionScale: 4)
-                .SetXAxis(Axis.Fixed(-30, 0, 10, suffix: "s"))
-                .SetYAxis(Axis.DynamicWithFixedStep(0d, () => 900d, 100d, 2, "℃", "F1"));
+            temperatureChart = new LineChart(128, 64, 4).SetXAxis(Axis.Fixed(-30, 0, 10, 1, "s"));
+            temperatureChart.SetYAxis(Axis.DynamicWithFixedStep(0d, temperatureChart.GetHighestY, 100d, 1, "℃", "F1", 8));
             
             GridPixelElement l1 = new GridPixelElement(1, 3);
-            l1.AttachPos(new MachineryStack(vertical: true, gap: -3).SetAlign(MachineryStack.Align.Start)
+            l1.AttachPos(new MachineryStack(true, -3).SetAlign(MachineryStack.Align.Start)
                     .Add(new MachineryText(Utils.Text("mce.pyrolyzing_furnace.target_temperature")).SetMinHeight(6).SetFillWidth(false))
                     .Add(targetReadout.Element.SetFillWidth(false)), 0, 0);
-            l1.AttachPos(new MachineryStack(vertical: true, gap: -3).SetAlign(MachineryStack.Align.Start)
+            l1.AttachPos(new MachineryStack(true, -3).SetAlign(MachineryStack.Align.Start)
                     .Add(new MachineryText(Utils.Text("mce.pyrolyzing_furnace.furnace_temperature")).SetMinHeight(6).SetFillWidth(false))
                     .Add(furnaceReadout.Element.SetFillWidth(false)), 0, 1);
-            l1.AttachPos(new MachineryStack(vertical: true, gap: -3).SetAlign(MachineryStack.Align.Start)
+            l1.AttachPos(new MachineryStack(true, -3).SetAlign(MachineryStack.Align.Start)
                     .Add(new MachineryText(Utils.Text("mce.pyrolyzing_furnace.feed_temperature")).SetMinHeight(6).SetFillWidth(false))
                     .Add(feedReadout.Element.SetFillWidth(false)), 0, 2);
             
             targetKnobs = new KnobGroup(Resources.Knob10Frame, 0d, 900d);
             targetReadout.SetValue(TargetTemperature);
-            targetKnobs.ValueChanged += targetReadout.SetValue;
+
+            Line targetLine = new Line(new Color32(63, 169, 245, 255), dashed: true);
+            PCHIPLine furnaceLine = new PCHIPLine(new Color32(255, 90, 54, 255));
+            PCHIPLine feedLine = new PCHIPLine(new Color32(61, 220, 132, 255));
+            
+            temperatureChart.AddLine((xMin, xMax) => {
+                    double target = TargetTemperature;
+                    return new (double x, double? y)[] { (xMin, target), (xMax, target) };
+                }, targetLine.Draw);
+            temperatureChart.AddLine((_, xMax) => GetTemperatureHistory(xMax, false), furnaceLine.Draw);
+            temperatureChart.AddLine((_, xMax) => GetTemperatureHistory(xMax, true), feedLine.Draw);
+
+            targetKnobs.ValueChanged += value =>
+            {
+                targetReadout.SetValue(value);
+                temperatureChart.dirty = true;
+                temperatureChart.Refresh();
+            };
 
             runningLight = new Light(Resources.shilka_lightOff, Resources.shilka_lightOn);
             lockedLight = new Light(Resources.shilka_lightOff, Resources.shilka_lightOn);
@@ -77,6 +113,10 @@ namespace MoreChemicalExpansions.main.machines
                 .SetEfficiencyModule(false)
                 .SetPerformanceModule(false)
                 .SetQualityModule(false);
+            
+            BindFeedSlots();
+            furnaceReadout.SetValue(furnaceTemperature);
+            temperatureHistory.Add((furnaceTemperature, feedTemperature));
         }
         internal static GameItem Create()
         {
@@ -87,10 +127,29 @@ namespace MoreChemicalExpansions.main.machines
                 .SetShape(new GridShapeBuilder().SetDataFill(4, 2).Build())
                 .SetValue(350);
             
-            item.contentWindow.openCallback += pyrolyzingFurnace.temperatureChart.Refresh;
+            item.onLoaded += _ => pyrolyzingFurnace.UpdateFeedFromSlots(true);
+            item.onOneSecondItemFunc += pyrolyzingFurnace.OnThermalSecond;
+
+            item.contentWindow.openCallback += () =>
+            {
+                pyrolyzingFurnace.chartOpen = true;
+                pyrolyzingFurnace.temperatureChart.Refresh();
+            };
+
+            item.contentWindow.closeCallback += () => pyrolyzingFurnace.chartOpen = false;
             
             return item;
         }
+        private IEnumerable<(double x, double? y)> GetTemperatureHistory(double xMax, bool feed)
+        {
+            int count = temperatureHistory.Count;
+            for (int i = 0; i < count; i++)
+            {
+                (double furnace, double? material) = temperatureHistory[i];
+                yield return (xMax + i - (count - 1), feed ? material : furnace);
+            }
+        }
+        // 按钮控件
         private void OnRunToggled(bool running)
         {
             if (running && !lockSwitch.IsOn)
@@ -125,6 +184,90 @@ namespace MoreChemicalExpansions.main.machines
             }
 
             lockedLight.SetState(requested);
+        }
+        // 逻辑
+        private void BindFeedSlots()
+        {
+            GameGridInventory solidInput = getItemSlot("item_input");
+            GameSlotInventory liquidInput = getLiquidSlot("liquid_input");
+
+            solidInput.onSlotAddItemEndFunc += (_, __, ___) => UpdateFeedFromSlots(true);
+            solidInput.onSlotRemoveItemEndFunc += (_, __, ___) => UpdateFeedFromSlots(false);
+            solidInput.onSlotChangeAmountItemFunc += (_, __, ___) => UpdateFeedFromSlots(false);
+
+            liquidInput.onSlotAddItemEndFunc += (_, __, ___) => UpdateFeedFromSlots(true);
+            liquidInput.onSlotRemoveItemEndFunc += (_, __, ___) => UpdateFeedFromSlots(false);
+        }
+        private void UpdateFeedFromSlots(bool resetTemperature)
+        {
+            long solidUnits = 0;
+            double minimum = double.PositiveInfinity;
+            foreach (GameItem solid in getItemSlot("item_input").childItems)
+            {
+                if (solid == null || solid.unitCount <= 0)
+                    continue;
+
+                solidUnits += solid.unitCount;
+                minimum = Math.Min(minimum, ReadInputTemperature(solid));
+            }
+            GameItem liquid = getLiquidSlot("liquid_input").childItem;
+            if (liquid != null && !WaterHelper.IsEmpty(liquid))
+                minimum = Math.Min(minimum, ReadInputTemperature(liquid));
+
+            bool addedToStack = solidUnits > previousSolidUnits;
+            previousSolidUnits = solidUnits;
+            if (double.IsPositiveInfinity(minimum))
+                feedTemperature = null;
+            else if (resetTemperature || addedToStack || !feedTemperature.HasValue)
+                feedTemperature = minimum;
+            
+            feedReadout.SetValue(feedTemperature ?? 0d);
+        }
+        private static double ReadInputTemperature(GameItem item)
+        {
+            if (!item.IsTag(ChemicalHelper.CONTAINER_TEMP_TAG))
+                return AMBIENT_TEMPERATURE;
+            double value = item.GetTagReadonly(ChemicalHelper.CONTAINER_TEMP_TAG).GetDouble();
+            return double.IsNaN(value) || double.IsInfinity(value) ? AMBIENT_TEMPERATURE : value;
+        }
+        // On Tick
+        private void AdvanceThermal(bool running, double target)
+        {
+            if (feedTemperature.HasValue)
+            {
+                double feed = feedTemperature.Value;
+                double inverseCapacity = 1d / FURNACE_HEAT_CAPACITY + 1d / FEED_HEAT_CAPACITY;
+                double exchange = (furnaceTemperature - feed) * (1d - Math.Exp(-HEAT_CONDUCTANCE * inverseCapacity)) / inverseCapacity;
+                furnaceTemperature -= exchange / FURNACE_HEAT_CAPACITY;
+                feedTemperature = feed + exchange / FEED_HEAT_CAPACITY;
+            }
+            double setpoint = Math.Max(AMBIENT_TEMPERATURE, target);
+            if (running && furnaceTemperature <= setpoint)
+            {
+                furnaceTemperature = Math.Min(setpoint, furnaceTemperature + HEATING_PER_SECOND);
+                return;
+            }
+            double ambientDelta = Math.Abs(furnaceTemperature - AMBIENT_TEMPERATURE);
+            double ratio = 0.40d + 0.30d * Math.Min(1d, ambientDelta / 500d) + coolingVariation;
+            ratio = Math.Max(0.40d, Math.Min(0.70d, ratio));
+            double maxStep = HEATING_PER_SECOND * ratio * Math.Min(1d, ambientDelta / 50d);
+            double coolingTarget = running ? setpoint : AMBIENT_TEMPERATURE;
+            double delta = coolingTarget - furnaceTemperature;
+            furnaceTemperature += Math.Sign(delta) * Math.Min(Math.Abs(delta), maxStep);
+        }
+        private void OnThermalSecond(GameItem item, GameInventory inventory, SlotMarker slot)
+        {
+            if (MachineSkipNight.IsActive)
+                return;
+            
+            AdvanceThermal(runSwitch.IsOn, TargetTemperature);
+            furnaceReadout.SetValue(furnaceTemperature);
+            feedReadout.SetValue(feedTemperature ?? 0d);
+            temperatureHistory.Add((furnaceTemperature, feedTemperature));
+            temperatureChart.dirty = true;
+            
+            if (chartOpen)
+                temperatureChart.Refresh();
         }
     }
 }

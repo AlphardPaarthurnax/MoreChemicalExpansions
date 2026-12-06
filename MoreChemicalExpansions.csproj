@@ -53,11 +53,13 @@
     <Compile Include="core\gas\GasTooltip.cs" />
     <Compile Include="core\items\ItemRegistry.cs" />
     <Compile Include="core\machine\MachineRecipe.cs" />
+    <Compile Include="core\machine\MachineSkipNight.cs" />
     <Compile Include="core\machine\RecipeMachine.cs" />
     <Compile Include="core\ui\Axis.cs" />
     <Compile Include="core\ui\Knob.cs" />
     <Compile Include="core\ui\KnobGroup.cs" />
     <Compile Include="core\ui\Light.cs" />
+    <Compile Include="core\ui\Line.cs" />
     <Compile Include="core\ui\LineChart.cs" />
     <Compile Include="core\ui\NumberText.cs" />
     <Compile Include="core\ui\PCHIPLine.cs" />

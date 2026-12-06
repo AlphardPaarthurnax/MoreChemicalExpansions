@@ -70,6 +70,61 @@ namespace MoreChemicalExpansions.core.ui
                     pixels[rowStart + column] = color;
             }
         }
+        /** 绘制线段 */
+        public void DrawLine(Vector2 p0, Vector2 p1, Color32 color,int thickness = 1, RectInt? clip = null, int dashLength = 0, int gapLength = 0)
+        {
+            if (disposed)
+                throw new ObjectDisposedException(nameof(PixelCanvas));
+            if (thickness < 1)
+                throw new ArgumentOutOfRangeException(nameof(thickness));
+            if (dashLength < 0 || gapLength < 0 || dashLength == 0 != (gapLength == 0))
+                throw new ArgumentOutOfRangeException();
+
+            RectInt area = clip ?? Bounds;
+            if (area.width <= 0 || area.height <= 0)
+                return;
+
+            float offset = (scale - 1) * 0.5f;
+            if (scale % 2 != 0 && thickness % 2 == 0)
+                offset += 0.5f;
+
+            Vector2 start = new Vector2(p0.x * scale + offset, p0.y * scale + offset);
+            Vector2 end = new Vector2(p1.x * scale + offset, p1.y * scale + offset);
+            Vector2 delta = end - start;
+            float lengthSquared = delta.sqrMagnitude;
+            if (float.IsNaN(lengthSquared) || float.IsInfinity(lengthSquared))
+                return;
+
+            float radius = thickness * (float)scale * 0.5f;
+            Vector2 padding = Vector2.one * radius;
+            Vector2 clipMin = new Vector2(Math.Max(0, area.xMin), Math.Max(0, area.yMin)) * scale;
+            Vector2 clipMax = new Vector2(Math.Min(Bounds.xMax, area.xMax), Math.Min(Bounds.yMax, area.yMax))
+                * scale - Vector2.one;
+
+            Vector2 min = Vector2.Max(Vector2.Min(start, end) - padding, clipMin);
+            Vector2 max = Vector2.Min(Vector2.Max(start, end) + padding, clipMax);
+            if (min.x > max.x || min.y > max.y)
+                return;
+
+            InitTexture();
+
+            float divisor = lengthSquared == 0f ? 1f : lengthSquared;
+            float radiusSquared = radius * radius;
+            float segmentLength = dashLength > 0 ? Mathf.Sqrt(lengthSquared) : 0f;
+            float dashPixels = dashLength * (float)scale;
+            float periodPixels = dashPixels + gapLength * (float)scale;
+            for (int y = (int)min.y; y <= max.y; y++)
+            {
+                for (int x = (int)min.x; x <= max.x; x++)
+                {
+                    Vector2 relative = new Vector2(x, y) - start;
+                    float t = Mathf.Clamp01(Vector2.Dot(relative, delta) / divisor);
+
+                    if ((relative - delta * t).sqrMagnitude <= radiusSquared && (dashLength == 0 || t * segmentLength % periodPixels < dashPixels))
+                        pixels[y * textureWidth + x] = color;
+                }
+            }
+        }
         /** 提交绘制 */
         public void Apply()
         {

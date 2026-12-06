@@ -28,7 +28,7 @@ mce.pyrolyzing_furnace.description,在无氧环境下高温加热固体或液体
 mce.pyrolyzing_furnace.item_input,物品输入舱
 mce.pyrolyzing_furnace.liquid_input,流体输入舱
 mce.pyrolyzing_furnace.item_output,物品输出舱
-mce.pyrolyzing_furnace.liquid_output,物品输出舱
+mce.pyrolyzing_furnace.liquid_output,流体输出舱
 mce.pyrolyzing_furnace.gas_output,废气收集
 mce.pyrolyzing_furnace.control,控制面板
 

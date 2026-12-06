@@ -21,6 +21,9 @@ namespace MoreChemicalExpansions.core.ui
         
         private readonly bool roundMaxToStep;
         private readonly string endLabelFormat;
+        
+        private static readonly int[] TickStepDivisors = { 2, 5, 10 };
+        private readonly int minTickIntervals;
 
         public double Min { get; }
         public int LabelEvery { get; }
@@ -30,12 +33,14 @@ namespace MoreChemicalExpansions.core.ui
         private readonly double step;
         private readonly int divisions;
 
-        private Axis(double min, Func<double> getMax, double step, int divisions, int labelEvery, string suffix, bool roundMaxToStep = false, string endLabelFormat = "G6")
+        private Axis(double min, Func<double> getMax, double step, int divisions, int labelEvery, string suffix, bool roundMaxToStep = false, string endLabelFormat = "G6", int minTickIntervals = 0)
         {
             if (labelEvery < 1)
                 throw new ArgumentOutOfRangeException(nameof(labelEvery));
             if (divisions == 0 && (!(step > 0d) || double.IsInfinity(step)))
                 throw new ArgumentOutOfRangeException(nameof(step));
+            if (minTickIntervals < 0 || minTickIntervals > 256)
+                throw new ArgumentOutOfRangeException(nameof(minTickIntervals));
 
             Min = min;
             this.getMax = getMax ?? throw new ArgumentNullException(nameof(getMax));
@@ -43,6 +48,7 @@ namespace MoreChemicalExpansions.core.ui
             this.divisions = divisions;
             this.roundMaxToStep = roundMaxToStep;
             this.endLabelFormat = endLabelFormat;
+            this.minTickIntervals = minTickIntervals;
             LabelEvery = labelEvery;
             Suffix = suffix;
         }
@@ -52,9 +58,9 @@ namespace MoreChemicalExpansions.core.ui
             return new Axis(min, () => max, step, 0, labelEvery, suffix);
         }
         /** 动态上限 固定步长 */
-        public static Axis DynamicWithFixedStep(double min, Func<double> getHighestValue, double step, int labelEvery = 1, string suffix = "", string endLabelFormat = "G6")
+        public static Axis DynamicWithFixedStep(double min, Func<double> getHighestValue, double step, int labelEvery = 1, string suffix = "", string endLabelFormat = "G6", int minTickIntervals = 0)
         {
-            return new Axis(min, getHighestValue, step, 0, labelEvery, suffix, roundMaxToStep: true, endLabelFormat: endLabelFormat);
+            return new Axis(min, getHighestValue, step, 0, labelEvery, suffix, true, endLabelFormat, minTickIntervals);
         }
         /** 动态数字 等分数轴 */
         public static Axis DynamicWithFixedPositions(double min, Func<double> getMax, int divisions, int labelEvery = 1, string suffix = "")
@@ -83,10 +89,44 @@ namespace MoreChemicalExpansions.core.ui
 
             return max;
         }
-        /** 刻度数 */
-        internal int GetIntervalCount(double range)
+        private double ResolveTickStep(double range)
         {
-            return divisions > 0 ? divisions : (int)Math.Floor(range / step + 1e-9);
+            if (minTickIntervals == 0 || GetIntervalCount(range, step) >= minTickIntervals)
+                return step;
+
+            double tickStep = step;
+            foreach (int divisor in TickStepDivisors)
+            {
+                double candidateStep = step / divisor;
+                if (candidateStep <= 0d)
+                    break;
+
+                int candidateIntervals = GetIntervalCount(range, candidateStep);
+                if (candidateIntervals > 256)
+                    break;
+
+                tickStep = candidateStep;
+                if (candidateIntervals >= minTickIntervals)
+                    break;
+            }
+
+            return tickStep;
+        }
+        private (double fraction, double value) GetTick(int index, double range, double tickStep)
+        {
+            if (divisions > 0)
+            {
+                double fraction = index / (double)divisions;
+                return (fraction, Min + fraction * range);
+            }
+
+            double offset = index * tickStep;
+            return (Math.Min(1d, offset / range), Min + offset);
+        }
+        /** 刻度数 */
+        private int GetIntervalCount(double range, double tickStep)
+        {
+            return divisions > 0 ? divisions : (int)Math.Floor(range / tickStep + 1e-9);
         }
         /** 刻度位置,数值 */
         internal (double fraction, double value) GetTick(int index, double range)
@@ -131,23 +171,27 @@ namespace MoreChemicalExpansions.core.ui
             double range = max - Min;
             int labelCount = 0;
             int lastLabelPosition = start - labelGap;
-            int intervals = GetIntervalCount(range);
+            double tickStep = ResolveTickStep(range);
+            int intervals = GetIntervalCount(range, tickStep);
             bool reserveEndLabel = !roundMaxToStep;
 
             for (int i = 0; i <= intervals; i++)
             {
-                (double fraction, double value) = GetTick(i, range);
-                int position = start + (int)Math.Round(fraction * (end - start));
+                (double fraction, double value) = GetTick(i, range, tickStep);
+                double offset = fraction * (end - start);
+                float tickPosition = (float)(start + offset);
+                int position = start + (int)Math.Round(offset);
 
-                RectInt tick = horizontal
-                    ? new RectInt(position, plot.yMin - TickLength, 1, TickLength)
-                    : new RectInt(plot.xMin - TickLength, position, TickLength, 1);
-                canvas.FillRect(tick, color);
+                if (horizontal)
+                {
+                    canvas.DrawLine(new Vector2(tickPosition, plot.yMin - TickLength), new Vector2(tickPosition, plot.yMin - 1), color);
+                }
+                else
+                {
+                    canvas.DrawLine(new Vector2(plot.xMin - TickLength, tickPosition), new Vector2(plot.xMin - 1, tickPosition), color);
+                }
 
-                if (i % LabelEvery != 0
-                    || position - lastLabelPosition < labelGap
-                    || (reserveEndLabel && (position >= end
-                                            || (i != 0 && end - position < labelGap))))
+                if (i % LabelEvery != 0 || position - lastLabelPosition < labelGap || (reserveEndLabel && (position >= end || (i != 0 && end - position < labelGap))))
                     continue;
 
                 string format = roundMaxToStep && i == intervals ? endLabelFormat : "G6";
