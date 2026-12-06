@@ -45,6 +45,7 @@
     <Compile Include="core\chem\ChemLiquid.cs" />
     <Compile Include="core\chem\ChemRecipe.cs" />
     <Compile Include="core\chem\ChemRecipeMatch.cs" />
+    <Compile Include="core\data\RingBuffer.cs" />
     <Compile Include="core\gas\AdvancedUIGasTooltip.cs" />
     <Compile Include="core\gas\Gas.cs" />
     <Compile Include="core\gas\GasStorage.cs" />
@@ -53,9 +54,14 @@
     <Compile Include="core\items\ItemRegistry.cs" />
     <Compile Include="core\machine\MachineRecipe.cs" />
     <Compile Include="core\machine\RecipeMachine.cs" />
+    <Compile Include="core\ui\Axis.cs" />
     <Compile Include="core\ui\Knob.cs" />
+    <Compile Include="core\ui\KnobGroup.cs" />
     <Compile Include="core\ui\Light.cs" />
+    <Compile Include="core\ui\LineChart.cs" />
     <Compile Include="core\ui\NumberText.cs" />
+    <Compile Include="core\ui\PCHIPLine.cs" />
+    <Compile Include="core\ui\PixelCanvas.cs" />
     <Compile Include="core\ui\ToggleButton.cs" />
     <Compile Include="core\Utils.cs" />
     <Compile Include="main\Event.cs" />
