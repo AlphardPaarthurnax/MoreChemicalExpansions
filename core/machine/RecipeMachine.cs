@@ -27,8 +27,10 @@ namespace MoreChemicalExpansions.core.machine
         private readonly int workPerCycle;
         private int baseQuality;
         public double baseBaseQuality = 0d;
-        private readonly List<MachineRecipe> machineRecipe = new List<MachineRecipe>();
-        private bool enableBatching = false;
+        protected readonly List<MachineRecipe> machineRecipe = new List<MachineRecipe>();
+        protected bool enableBatching = false;
+        private string activeRecipeId = string.Empty;
+        private int recipeProgress;
         
         private GameGridInventory moduleBay;
         private string moduleBayName;
@@ -229,7 +231,7 @@ namespace MoreChemicalExpansions.core.machine
             if (hasAdvancedUITooltip && advancedQualityUi.HasValue)
                 advancedQualityUi.Value.invalidate(machine);
         }
-        Dictionary<string, Dictionary<int, int>> itemInventory = new Dictionary<string, Dictionary<int, int>>();
+        protected Dictionary<string, Dictionary<int, int>> itemInventory = new Dictionary<string, Dictionary<int, int>>();
         public void getInventory()
         {
             foreach (KeyValuePair<string, (int index, string name, bool isInput,  GameGridInventory inventory)> slot in itemSlots)
@@ -368,7 +370,7 @@ namespace MoreChemicalExpansions.core.machine
             int uid = ItemRegistry.getUIDfromID(index);
             return machineRecipe.Any(recipe => recipe.CanOutputItem(slotId, uid));
         }
-        protected GameItem OnCreateItem(string id, string name, string description, string atlas, string sprite)
+        protected virtual GameItem OnCreateItem(string id, string name, string description, string atlas, string sprite)
         {
             machineItem = ItemDirectory.CreateEmptyItem(id);
             machineItem.SetSpriteAndShape(atlas, sprite);
@@ -392,17 +394,12 @@ namespace MoreChemicalExpansions.core.machine
             if (moduleBay != null)
             {
                 MachineHelper.SetupModuleBay(moduleBay, machineItem, () => RefreshModuleDisplay(machineItem));
-
                 machineItem.EnableTag("STANDARD_MACHINE_TAG");
-                machineItem.onLoaded += loaded =>
-                {
-                    ModuleEffectHelper.ComputeAllModuleTempStat(moduleBay.childItems);
-                    ModuleHelper.ComputeModuleEffect(moduleBay.childItems, loaded);
-                    RefreshModuleDisplay(loaded);
-                };
-
                 RefreshModuleDisplay(machineItem);
             }
+            
+            hMachineSaveHook.Register(machineItem, _Save);
+            machineItem.onLoaded += _Load;
             
             machineItem.onCycleEndSlotItemFunc = (item, _, __) => Advance(item);
             ModHelper.SetSource(machineItem, Utils.ModId, Utils.ModName);
@@ -412,6 +409,32 @@ namespace MoreChemicalExpansions.core.machine
             
             return machineItem;
         }
+        // ---- 存读档 ----
+        private void _Save()
+        {
+            TagSystem state = machineItem.state;
+            bool active = !string.IsNullOrEmpty(activeRecipeId);
+            state.GetTag(RecipeTag).SetEnabled(active).SetString(activeRecipeId);
+            state.GetTag(ProgressTag).SetEnabled(active).SetInt(recipeProgress);
+            Save();
+        }
+        private void _Load(GameItem item)
+        {
+            TagSystem state = item.state;
+            activeRecipeId = state.GetTag(RecipeTag).GetString() ?? string.Empty;
+            recipeProgress = state.GetTag(ProgressTag).GetInt();
+
+            if (moduleBay != null)
+            {
+                ModuleEffectHelper.ComputeAllModuleTempStat(moduleBay.childItems);
+                ModuleHelper.ComputeModuleEffect(moduleBay.childItems, item);
+                RefreshModuleDisplay(item);
+            }
+            
+            Load(item);
+        }
+        protected virtual void Save() { }
+        protected virtual void Load(GameItem item) { }
         private void Advance(GameItem machine)
         {
             while (RunRecipe(machine) && enableBatching) { }
@@ -419,46 +442,50 @@ namespace MoreChemicalExpansions.core.machine
         private bool RunRecipe(GameItem machine)
         {
             getInventory();
-            
+
             int effectivePower = GetEffectivePower(machine);
             int effectiveWork = GetEffectiveWork(machine);
-            int EffectiveQuality = GetEffectiveQuality(machine);
-            
             GameItem battery = Battery?.childItem;
+
             if (Battery != null && (battery == null || !PowerHelper.CanDrawPowerSource(battery, effectivePower)))
                 return false;
-            
-            string activeId = machine.state.GetTag(RecipeTag).GetString();
-            if (!string.IsNullOrEmpty(activeId))
+            // 继续当前配方
+            if (!string.IsNullOrEmpty(activeRecipeId))
             {
-                MachineRecipe activeRecipe = machineRecipe.Find(recipe => recipe.id == activeId);
+                MachineRecipe activeRecipe = machineRecipe.Find(recipe => recipe.id == activeRecipeId);
                 bool matches = activeRecipe != null && activeRecipe.matchRecipe(itemInventory);
+
                 if (matches)
                 {
-                    int progress = machine.state.GetTag(ProgressTag).GetInt() + effectiveWork;
-                    machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(progress), true);
-                    if (progress < activeRecipe.workload) return true;
-                    if(!activeRecipe.Process(this)) return false;
+                    recipeProgress += effectiveWork;
+                    if (recipeProgress < activeRecipe.workload)
+                        return true;
+                    if (!activeRecipe.Process(this))
+                        return false;
                 }
 
-                machine.ModifyTag(RecipeTag, tag => tag.Enable().SetString(string.Empty), true);
-                machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(0), true);
+                activeRecipeId = string.Empty;
+                recipeProgress = 0;
+                
                 if (matches) return Battery == null || PowerHelper.DrawPowerSource(battery, effectivePower);
             }
-
+            // 匹配新配方
             foreach (MachineRecipe recipe in machineRecipe)
             {
-                if (!recipe.matchRecipe(itemInventory)) continue;
+                if (!recipe.matchRecipe(itemInventory))
+                    continue;
+
                 if (effectiveWork >= recipe.workload)
                 {
-                    if (!recipe.Process(this)) continue;
+                    if (!recipe.Process(this))
+                        continue;
+
                     return Battery == null || PowerHelper.DrawPowerSource(battery, effectivePower);
                 }
-                machine.ModifyTag(RecipeTag, tag => tag.Enable().SetString(recipe.id), true);
-                machine.ModifyTag(ProgressTag, tag => tag.Enable().SetInt(effectiveWork), true);
+                activeRecipeId = recipe.id;
+                recipeProgress = effectiveWork;
                 return true;
             }
-            
             return false;
         }
         

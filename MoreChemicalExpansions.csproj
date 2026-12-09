@@ -52,8 +52,10 @@
     <Compile Include="core\gas\BaseGasTank.cs" />
     <Compile Include="core\gas\GasTooltip.cs" />
     <Compile Include="core\items\ItemRegistry.cs" />
+    <Compile Include="core\machine\hMachineSaveHook.cs" />
     <Compile Include="core\machine\MachineRecipe.cs" />
-    <Compile Include="core\machine\MachineSkipNight.cs" />
+    <Compile Include="core\machine\hMachineSkipNight.cs" />
+    <Compile Include="core\machine\RealTimeRecipeMachine.cs" />
     <Compile Include="core\machine\RecipeMachine.cs" />
     <Compile Include="core\ui\Axis.cs" />
     <Compile Include="core\ui\Knob.cs" />

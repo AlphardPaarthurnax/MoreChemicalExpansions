@@ -42,6 +42,15 @@ namespace MoreChemicalExpansions.main.liquids
                 filterDurabilityUsage = 2,
                 filterMinimumPurity = 0.0
             }, "D8D6CC",1);
+            
+            ChemLiquid.RegisterLiquid(new Liquid {
+                identifier = "mce_pyrolysis_oil",
+                displayName = Utils.Text("mce.pyrolysis_oil.name"),
+                particleSize = 5,
+                filterVolumeRemoved = 1_000,
+                filterDurabilityUsage = 2,
+                filterMinimumPurity = 0d
+            }, "FE7800", 3);
         }
     }
 }

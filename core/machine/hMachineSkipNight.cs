@@ -3,7 +3,7 @@
 namespace MoreChemicalExpansions.core.machine
 {
     [HarmonyPatch(typeof(ChemicalHelper), nameof(ChemicalHelper.RunNightlyChemicalSimulation))]
-    public static class MachineSkipNight
+    public static class hMachineSkipNight
     {
         public static bool IsActive { get; private set; }
 

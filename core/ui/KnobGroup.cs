@@ -81,7 +81,7 @@ namespace MoreChemicalExpansions.core.ui
 
             ValueChanged?.Invoke(Value);
         }
-        private void SetKnobs(double value)
+        public void SetKnobs(double value)
         {
             double digits = Math.Round(value * scale);
             for (int i = knobs.Length - 1; i >= 0; i--)
