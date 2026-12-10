@@ -3,18 +3,33 @@ gas_contents_volume,已装 {0:0.###}/{1:0.###} 毫升
 gas_contents_empty,空
 gas_contents_mixture,混合气体
 
+
+
+
+
 mce.rubbish_plastic.name,碎塑料片
 mce.rubbish_cl_plastic.name,含氯塑料片
+
 
 mce.cl_chemical_contaminant.name,含氯化学污染物
 mce.basic_sediment.name,碱性沉积物
 mce.metal_salt.name,金属盐
+mce.metal_hydroxide.name,金属氢氧化物
 mce.mixed_polyolefin_powder.name,混合聚烯烃粉
 mce.pyrolysis_oil.name,热解油
 
+mce.chloro_dream_cap_extract.name,氯代梦帽菇素
+mce.7_8_dichlorocaffeine.name,"7,8-二氯咖啡因"
+mce.amanitine.name,蝇蕈素
+mce.nightcapine.name,梦魇帽碱
+mce.dephospho_dream_cap_extract.name,脱磷酸梦帽菇素
+mce.starch_monochloride.name,淀粉单氯化物
+mce.chlorinated_lignin.name,氯代木质素
+
+
 mce.sorting_machine.name,分选机
 mce.sorting_machine.description,将大块固体分拣回收。
-mce.sorting_machine.tooltip.efficiency,耗电 = max(1, 基础耗电 {0} − 向下取整({0} × {1}%) ) = {2}
+mce.sorting_machine.tooltip.efficiency,
 mce.sorting_machine.tooltip.performance,无效果
 mce.sorting_machine.tooltip.quality.label,产出概率
 mce.sorting_machine.tooltip.quality.text,产出概率 = 配方概率 + 向下取整({0} × {1}%) = 配方概率 + {2}
@@ -25,12 +40,10 @@ mce.sorting_machine.batch,控制面板
 mce.sorting_machine.batch.text,批处理
 
 mce.pyrolyzing_furnace.name,热解炉
-mce.pyrolyzing_furnace.description,在无氧环境下高温加热固体或液体
-mce.pyrolyzing_furnace.item_input,物品输入舱
-mce.pyrolyzing_furnace.liquid_input,流体输入舱
-mce.pyrolyzing_furnace.item_output,物品输出舱
-mce.pyrolyzing_furnace.liquid_output,流体输出舱
-mce.pyrolyzing_furnace.gas_output,废气收集
+mce.pyrolyzing_furnace.description,在无氧环境下进行高温加热
+mce.pyrolyzing_furnace.item_slot,物品舱
+mce.pyrolyzing_furnace.liquid_slot,流体舱
+mce.pyrolyzing_furnace.gas_slot,气体舱
 mce.pyrolyzing_furnace.control,控制面板
 
 mce.pyrolyzing_furnace.target_temperature,目标温度

@@ -66,7 +66,7 @@ namespace MoreChemicalExpansions.main.items
             item.SetGameItemType("MATERIAL");
             
             ChemicalHelper.InitChemItem(item, isBlendable: true);
-            ChemicalHelper.SetChemContentML(item, "coffee_mush", 100d);
+            ChemicalHelper.SetChemContentML(item, "mce_chloro_dream_cap_extract", 100d);
 
             ModHelper.SetSource(item, Utils.ModId, Utils.ModName);
             return item;

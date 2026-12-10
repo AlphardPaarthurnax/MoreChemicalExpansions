@@ -29,8 +29,7 @@ namespace MoreChemicalExpansions.main.machines
         private readonly double coolingVariation = (CoolingRandom.NextDouble() - 0.5d) * 0.04d;
 
         private double furnaceTemperature = AMBIENT_TEMPERATURE;
-        private double? feedTemperature;
-        private long previousSolidUnits;
+        private double feedTemperature = AMBIENT_TEMPERATURE;
         private bool chartOpen;
         
         private readonly RingBuffer<(double furnace, double? feed)> temperatureHistory = new RingBuffer<(double furnace, double? feed)>(31);
@@ -110,19 +109,15 @@ namespace MoreChemicalExpansions.main.machines
             controlLayout.AttachPos(targetKnobs.Element, 2, 0);
             controlLayout.AttachPos(l3, 3, 0);
 
-            this.addItemSlot(1, "item_input", Utils.Text("mce.pyrolyzing_furnace.item_input"), true, 4, 4)
-                .addLiquidSlot(2, "liquid_input", Utils.Text("mce.pyrolyzing_furnace.liquid_input"), true, 2, 4)
-                .addCustomPanel(3,
-                    MachineHelper.Panel(Utils.Text("mce.pyrolyzing_furnace.control"), controlLayout, "control"))
-                .addItemSlot(4, "item_output", Utils.Text("mce.pyrolyzing_furnace.item_output"), false, 4, 4)
-                .addLiquidSlot(5, "liquid_output", Utils.Text("mce.pyrolyzing_furnace.liquid_output"), false, 2, 4)
-                .addGasSlot(6, "gas_output", Utils.Text("mce.pyrolyzing_furnace.gas_output"), false, 2, 4)
+            this.addItemSlot(1, "item_slot", Utils.Text("mce.pyrolyzing_furnace.item_slot"), true, 4, 4)
+                .addLiquidSlot(2, "liquid_slot", Utils.Text("mce.pyrolyzing_furnace.liquid_slot"), true, 2, 4)
+                .addGasSlot(3, "gas_slot", Utils.Text("mce.pyrolyzing_furnace.gas_slot"), true, 2, 4)
+                .addCustomPanel(4, MachineHelper.Panel(Utils.Text("mce.pyrolyzing_furnace.control"), controlLayout, "control"))
                 .SetEfficiencyModule(false)
                 .SetPerformanceModule(false)
                 .SetQualityModule(false)
                 .RegisterRecipes(pyrolyzePolyolefin);
             
-            BindFeedSlots();
             furnaceReadout.SetValue(furnaceTemperature);
             temperatureHistory.Add((furnaceTemperature, feedTemperature));
         }
@@ -174,11 +169,9 @@ namespace MoreChemicalExpansions.main.machines
 
             GameInventory[] ports =
             {
-                getItemSlot("item_input"),
-                getLiquidSlot("liquid_input"),
-                getItemSlot("item_output"),
-                getLiquidSlot("liquid_output"),
-                getGasSlot("gas_output")
+                getItemSlot("item_slot"),
+                getLiquidSlot("liquid_slot"),
+                getGasSlot("gas_slot")
             };
             foreach (GameInventory port in ports)
             {
@@ -189,51 +182,8 @@ namespace MoreChemicalExpansions.main.machines
             }
 
             lockedLight.SetState(requested);
-        }
-        // 逻辑
-        private void BindFeedSlots()
-        {
-            GameGridInventory solidInput = getItemSlot("item_input");
-            GameSlotInventory liquidInput = getLiquidSlot("liquid_input");
-
-            solidInput.onSlotAddItemEndFunc += (_, __, ___) => UpdateFeedFromSlots(true);
-            solidInput.onSlotRemoveItemEndFunc += (_, __, ___) => UpdateFeedFromSlots(false);
-            solidInput.onSlotChangeAmountItemFunc += (_, __, ___) => UpdateFeedFromSlots(false);
-
-            liquidInput.onSlotAddItemEndFunc += (_, __, ___) => UpdateFeedFromSlots(true);
-            liquidInput.onSlotRemoveItemEndFunc += (_, __, ___) => UpdateFeedFromSlots(false);
-        }
-        private void UpdateFeedFromSlots(bool resetTemperature)
-        {
-            long solidUnits = 0;
-            double minimum = double.PositiveInfinity;
-            foreach (GameItem solid in getItemSlot("item_input").childItems)
-            {
-                if (solid == null || solid.unitCount <= 0)
-                    continue;
-
-                solidUnits += solid.unitCount;
-                minimum = Math.Min(minimum, ReadInputTemperature(solid));
-            }
-            GameItem liquid = getLiquidSlot("liquid_input").childItem;
-            if (liquid != null && !WaterHelper.IsEmpty(liquid))
-                minimum = Math.Min(minimum, ReadInputTemperature(liquid));
-
-            bool addedToStack = solidUnits > previousSolidUnits;
-            previousSolidUnits = solidUnits;
-            if (double.IsPositiveInfinity(minimum))
-                feedTemperature = null;
-            else if (resetTemperature || addedToStack || !feedTemperature.HasValue)
-                feedTemperature = minimum;
-            
-            feedReadout.SetValue(feedTemperature ?? 0d);
-        }
-        private static double ReadInputTemperature(GameItem item)
-        {
-            if (!item.IsTag(ChemicalHelper.CONTAINER_TEMP_TAG))
-                return AMBIENT_TEMPERATURE;
-            double value = item.GetTagReadonly(ChemicalHelper.CONTAINER_TEMP_TAG).GetDouble();
-            return double.IsNaN(value) || double.IsInfinity(value) ? AMBIENT_TEMPERATURE : value;
+            feedTemperature = AMBIENT_TEMPERATURE;
+            feedReadout.SetValue(feedTemperature);
         }
         // On Tick
         protected override void preCheck()
@@ -243,7 +193,7 @@ namespace MoreChemicalExpansions.main.machines
             AdvanceThermal(onRun, TargetTemperature);
 
             furnaceReadout.SetValue(furnaceTemperature);
-            feedReadout.SetValue(feedTemperature ?? 0d);
+            feedReadout.SetValue(feedTemperature);
 
             temperatureHistory.Add((furnaceTemperature, feedTemperature));
             temperatureChart.dirty = true;
@@ -253,13 +203,12 @@ namespace MoreChemicalExpansions.main.machines
         }
         private void AdvanceThermal(bool running, double target)
         {
-            if (feedTemperature.HasValue)
+            if (lockSwitch.IsOn)
             {
-                double feed = feedTemperature.Value;
                 double inverseCapacity = 1d / FURNACE_HEAT_CAPACITY + 1d / FEED_HEAT_CAPACITY;
-                double exchange = (furnaceTemperature - feed) * (1d - Math.Exp(-HEAT_CONDUCTANCE * inverseCapacity)) / inverseCapacity;
+                double exchange = (furnaceTemperature - feedTemperature) * (1d - Math.Exp(-HEAT_CONDUCTANCE * inverseCapacity)) / inverseCapacity;
                 furnaceTemperature -= exchange / FURNACE_HEAT_CAPACITY;
-                feedTemperature = feed + exchange / FEED_HEAT_CAPACITY;
+                feedTemperature += exchange / FEED_HEAT_CAPACITY;
             }
             double setpoint = Math.Max(AMBIENT_TEMPERATURE, target);
             if (running && furnaceTemperature <= setpoint)
@@ -280,7 +229,7 @@ namespace MoreChemicalExpansions.main.machines
         {
             TagSystem state = machineItem.state;
             state.GetTag(FURNACE_TEMP_TAG).Enable().SetDouble(furnaceTemperature);
-            state.GetTag(FEED_TEMP_TAG).SetEnabled(feedTemperature.HasValue).SetDouble(feedTemperature.GetValueOrDefault());
+            state.GetTag(FEED_TEMP_TAG).Enable().SetDouble(feedTemperature);
             state.GetTag(TARGET_TEMP_TAG).Enable().SetDouble(TargetTemperature);
             state.GetTag(RUN_TAG).SetEnabled(runSwitch.IsOn);
             state.GetTag(LOCK_TAG).SetEnabled(lockSwitch.IsOn);
@@ -290,26 +239,19 @@ namespace MoreChemicalExpansions.main.machines
             // 恢复存档
             TagSystem state = item.state;
             furnaceTemperature = state.GetTag(FURNACE_TEMP_TAG).GetDouble();
-            feedTemperature = state.IsTag(FEED_TEMP_TAG) ? state.GetTag(FEED_TEMP_TAG).GetDouble() : (double?)null;
             targetKnobs.SetKnobs(state.GetTag(TARGET_TEMP_TAG).GetDouble());
             lockSwitch.SetState(state.IsTag(LOCK_TAG));
             runSwitch.SetState(state.IsTag(RUN_TAG));
             
             OnLockToggled(lockSwitch.IsOn);
             OnRunToggled(runSwitch.IsOn);
-
-            // 恢复固体数量
-            previousSolidUnits = 0;
-            foreach (GameItem solid in getItemSlot("item_input").childItems)
-            {
-                if (solid != null && solid.unitCount > 0)
-                    previousSolidUnits += solid.unitCount;
-            }
+            
+            feedTemperature = state.GetTag(FEED_TEMP_TAG).GetDouble();
 
             // 恢复数字
             targetReadout.SetValue(TargetTemperature);
             furnaceReadout.SetValue(furnaceTemperature);
-            feedReadout.SetValue(feedTemperature ?? 0d);
+            feedReadout.SetValue(feedTemperature);
 
             // 初始化曲线
             temperatureHistory.Clear();
@@ -321,40 +263,32 @@ namespace MoreChemicalExpansions.main.machines
         private static readonly MachineRecipe pyrolyzePolyolefin = new MachineRecipe("mce_pyrolyze_polyolefin", 100, 0,
                 new[]
                 {
-                    ("liquid_input", MachineRecipe.MaterialKind.Liquid, "mce_mixed_polyolefin_powder", 1, 1f)
+                    ("liquid_slot", MachineRecipe.MaterialKind.Liquid, "mce_mixed_polyolefin_powder", 5, 1f)
                 },
                 new[]
                 {
-                    ("liquid_output", MachineRecipe.MaterialKind.Liquid, "mce_pyrolysis_oil", 1, 1f)
+                    ("liquid_slot", MachineRecipe.MaterialKind.Liquid, "mce_pyrolysis_oil", 2, 1f)
                 })
             .setProcess(machine => {
                 PyrolyzingFurnace furnace = (PyrolyzingFurnace)machine;
-                if (furnace.feedTemperature.Value < 450 || furnace.feedTemperature.Value >= 500)
+                if (furnace.feedTemperature < 450 || furnace.feedTemperature >= 500)
                     return false;
 
-                GameItem input = machine.getLiquidSlot("liquid_input").childItem;
-                GameItem output = machine.getLiquidSlot("liquid_output").childItem;
+                GameItem liquid = machine.getLiquidSlot("liquid_slot").childItem;
                 
-                if (output == null) return false;
+                int polyolefin = liquid.GetTagReadonly(Liquid.GetCurrentPartFromId("mce_mixed_polyolefin_powder")).GetInt();
+                int pyrolysis = liquid.GetTagReadonly(Liquid.GetCurrentPartFromId("mce_pyrolysis_oil")).GetInt();
                 
-                int polyolefin = input.GetTagReadonly(Liquid.GetCurrentPartFromId("mce_mixed_polyolefin_powder")).GetInt();
-                int pyrolysis = output.GetTagReadonly(Liquid.GetCurrentPartFromId("mce_pyrolysis_oil")).GetInt();
+                int consume = Math.Min(polyolefin, Math.Min(100_000, Math.Max(2_000, (int)(polyolefin * 0.1))));
+                if (consume >= 5) consume -= consume % 5;
+                int produce = consume * 2 / 5;
                 
-                int consume = Math.Min(polyolefin / 5 * 5, 100_000);
-                if (consume < 5) return false;
-                int produce = Math.Min(consume / 5 * 2, WaterHelper.GetFreeCapacity(output));
-                
-                input.ModifyTag(Liquid.GetCurrentPartFromId("mce_mixed_polyolefin_powder"), tag => tag.Enable().SetInt(polyolefin - consume));
-                output.ModifyTag(Liquid.GetCurrentPartFromId("mce_pyrolysis_oil"), tag => tag.Enable().SetInt(pyrolysis + produce));
+                liquid.ModifyTag(Liquid.GetCurrentPartFromId("mce_mixed_polyolefin_powder"), tag => tag.Enable().SetInt(polyolefin - consume));
+                liquid.ModifyTag(Liquid.GetCurrentPartFromId("mce_pyrolysis_oil"), tag => tag.Enable().SetInt(pyrolysis + produce));
 
-                WaterFeatureHelper.UpdateWaterFeature(input, false);
-                WaterFeatureHelper.UpdateWaterFeature(output, false);
-                SpriteHelper.UpdateWaterContainerSprite(input);
-                SpriteHelper.UpdateWaterContainerSprite(output);
-
-                furnace.UpdateFeedFromSlots(false);
+                WaterFeatureHelper.UpdateWaterFeature(liquid, false);
+                SpriteHelper.UpdateWaterContainerSprite(liquid);
                 return true;
             });
-        // TODO : 开炉将所有输入转移至输出
     }
 }
