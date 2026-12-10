@@ -48,6 +48,13 @@ namespace MoreChemicalExpansions.main.liquids
                 displayName = Utils.Text("mce.pyrolysis_oil.name"),
                 particleSize = 5
             }, "CF7422", 3);
+            
+            // 多环芳烃
+            ChemLiquid.RegisterLiquid(new Liquid {
+                identifier = "mce_polyaromatic_hydrocarbon",
+                displayName = Utils.Text("mce.polyaromatic_hydrocarbon.name"),
+                particleSize = 5
+            }, "FCD85B", 2);
         }
     }
 }

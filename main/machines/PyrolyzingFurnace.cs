@@ -6,6 +6,7 @@ using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.core.data;
 using MoreChemicalExpansions.core.machine;
 using MoreChemicalExpansions.core.ui;
+using MoreChemicalExpansions.main.machines.recipes;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using Light = MoreChemicalExpansions.core.ui.Light;
@@ -28,8 +29,8 @@ namespace MoreChemicalExpansions.main.machines
         private static readonly System.Random CoolingRandom = new System.Random();
         private readonly double coolingVariation = (CoolingRandom.NextDouble() - 0.5d) * 0.04d;
 
-        private double furnaceTemperature = AMBIENT_TEMPERATURE;
-        private double feedTemperature = AMBIENT_TEMPERATURE;
+        public double furnaceTemperature { get; private set; } = AMBIENT_TEMPERATURE;
+        public double feedTemperature { get; private set; } = AMBIENT_TEMPERATURE;
         private bool chartOpen;
         
         private readonly RingBuffer<(double furnace, double? feed)> temperatureHistory = new RingBuffer<(double furnace, double? feed)>(31);
@@ -116,7 +117,8 @@ namespace MoreChemicalExpansions.main.machines
                 .SetEfficiencyModule(false)
                 .SetPerformanceModule(false)
                 .SetQualityModule(false)
-                .RegisterRecipes(pyrolyzePolyolefin);
+                .RegisterRecipes(PyrolyzingFurnaceRecipes.pyrolyzePolyolefin)
+                .RegisterRecipes(PyrolyzingFurnaceRecipes.overheatPyrolyzePolyolefin);
             
             furnaceReadout.SetValue(furnaceTemperature);
             temperatureHistory.Add((furnaceTemperature, feedTemperature));
@@ -260,35 +262,6 @@ namespace MoreChemicalExpansions.main.machines
             temperatureChart.dirty = true;
         }
         
-        private static readonly MachineRecipe pyrolyzePolyolefin = new MachineRecipe("mce_pyrolyze_polyolefin", 100, 0,
-                new[]
-                {
-                    ("liquid_slot", MachineRecipe.MaterialKind.Liquid, "mce_mixed_polyolefin_powder", 5, 1f)
-                },
-                new[]
-                {
-                    ("liquid_slot", MachineRecipe.MaterialKind.Liquid, "mce_pyrolysis_oil", 2, 1f)
-                })
-            .setProcess(machine => {
-                PyrolyzingFurnace furnace = (PyrolyzingFurnace)machine;
-                if (furnace.feedTemperature < 450 || furnace.feedTemperature >= 500)
-                    return false;
-
-                GameItem liquid = machine.getLiquidSlot("liquid_slot").childItem;
-                
-                int polyolefin = liquid.GetTagReadonly(Liquid.GetCurrentPartFromId("mce_mixed_polyolefin_powder")).GetInt();
-                int pyrolysis = liquid.GetTagReadonly(Liquid.GetCurrentPartFromId("mce_pyrolysis_oil")).GetInt();
-                
-                int consume = Math.Min(polyolefin, Math.Min(100_000, Math.Max(2_000, (int)(polyolefin * 0.1))));
-                if (consume >= 5) consume -= consume % 5;
-                int produce = consume * 2 / 5;
-                
-                liquid.ModifyTag(Liquid.GetCurrentPartFromId("mce_mixed_polyolefin_powder"), tag => tag.Enable().SetInt(polyolefin - consume));
-                liquid.ModifyTag(Liquid.GetCurrentPartFromId("mce_pyrolysis_oil"), tag => tag.Enable().SetInt(pyrolysis + produce));
-
-                WaterFeatureHelper.UpdateWaterFeature(liquid, false);
-                SpriteHelper.UpdateWaterContainerSprite(liquid);
-                return true;
-            });
+        
     }
 }

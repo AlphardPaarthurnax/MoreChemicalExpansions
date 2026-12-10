@@ -4,12 +4,15 @@ gas_contents_empty,空
 gas_contents_mixture,混合气体
 
 
-
-
+mce.vapour.name,水蒸气
+mce.ethanol_vapor.name,乙醇蒸汽
+mce.lipobond_agent_vapor.name,脂合剂蒸汽
+mce.methane.name,甲烷
+mce.hydrogen.name,氢气
 
 mce.rubbish_plastic.name,碎塑料片
 mce.rubbish_cl_plastic.name,含氯塑料片
-
+mce.middle_gas_tank.name,中型压力气罐
 
 mce.cl_chemical_contaminant.name,含氯化学污染物
 mce.basic_sediment.name,碱性沉积物
@@ -17,6 +20,7 @@ mce.metal_salt.name,金属盐
 mce.metal_hydroxide.name,金属氢氧化物
 mce.mixed_polyolefin_powder.name,混合聚烯烃粉
 mce.pyrolysis_oil.name,热解油
+mce.polyaromatic_hydrocarbon.name,多环芳烃
 
 mce.chloro_dream_cap_extract.name,氯代梦帽菇素
 mce.7_8_dichlorocaffeine.name,"7,8-二氯咖啡因"
