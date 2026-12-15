@@ -83,5 +83,24 @@ namespace MoreChemicalExpansions.core
         public static bool IsModule(GameItem item) => item.IsTag("MODULE_TAG") || item.IsTag("MODULE_TYPE_UNIVERSAL");
         public static bool IsLiquidContainer(GameItem item) => item.IsTag("LIQUID_CONTAINER_TAG");
         public static bool CanUseMaterialSlot(GameItem item) => GeneralHelper.IsItemOwned(item) && !IsBattery(item) && !IsModule(item);
+        /** 干湿判定 */
+        public static bool IsWet(GameItem container)
+        {
+            int volume = 0;
+
+            for (int index = 0; index < ChemLiquid.LiquidCount; index++)
+            {
+                if (!ChemLiquid.IsWetLiquid(index)) continue;
+
+                string part = ChemLiquid.GetLiquidById(index).currentPart;
+
+                if (container.modifiedState.dict.TryGetValue(part, out TagState tag))
+                    volume += tag.GetInt();
+
+                if (volume > 100) return true;
+            }
+
+            return false;
+        }
     }
 }

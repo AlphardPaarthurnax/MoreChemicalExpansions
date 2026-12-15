@@ -6,6 +6,15 @@ namespace MoreChemicalExpansions.core.chem
 {
     public static class ChemLiquid
     {
+        /** 液体流体掩码 */
+        private static BitArray wetMask;
+        /** 暂存液体流体ID */
+        private static readonly HashSet<string> wetLiquidIds = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "water",
+            "alcohol",
+            "lipobond_agent"
+        };
         /** 流体集 */
         private static readonly List<Liquid> liquids = new List<Liquid>();
         /** Id映射表 */
@@ -15,12 +24,13 @@ namespace MoreChemicalExpansions.core.chem
         private static readonly Dictionary<string, int> bitByCurrentPart = new Dictionary<string, int>(StringComparer.Ordinal);
         private static bool registerLocked = false;
         public static int LiquidCount => liquids.Count;
+        public static bool IsWetLiquid(int index) => wetMask[index];
         public static int Offset { get; internal set; }
         public static int getIDfromUID(int uid) => uid-Offset;
         public static int getUIDfromID(int id) => id+Offset;
         public static Liquid getLiquidfromID(int id) => liquids[id];
         /** 流体注册 */
-        public static bool RegisterLiquid(Liquid liquid, string color, int? colorMultiplier = null) {
+        public static bool RegisterLiquid(Liquid liquid, string color, int? colorMultiplier = null, bool isWet = false) {
             if (registerLocked ||
                 liquid == null ||
                 string.IsNullOrWhiteSpace(liquid.identifier) || 
@@ -39,6 +49,7 @@ namespace MoreChemicalExpansions.core.chem
             Liquid.Liquids.Add(liquid);
             if (liquid.metabolismRatePerDay > 0) Liquid.IngestableLiquids.Add(liquid);
             registeredLiquidIds.Add(liquid.identifier);
+            if (isWet) wetLiquidIds.Add(liquid.identifier);
             // 原版注册
             return true;
         }
@@ -78,11 +89,14 @@ namespace MoreChemicalExpansions.core.chem
             if (registerLocked) return;
 
             liquids.AddRange(Liquid.Liquids);
+            wetMask = new BitArray(liquids.Count);
             for (int index = 0; index < liquids.Count; index++)
             {
                 Liquid liquid = liquids[index];
                 
                 bitByLiquidId.Add(liquid.identifier, index);
+                
+                wetMask[index] = wetLiquidIds.Contains(liquid.identifier);
                 
                 if (string.IsNullOrEmpty(liquid.currentPart)) continue;
                 

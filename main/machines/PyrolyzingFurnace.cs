@@ -118,7 +118,11 @@ namespace MoreChemicalExpansions.main.machines
                 .SetPerformanceModule(false)
                 .SetQualityModule(false)
                 .RegisterRecipes(PyrolyzingFurnaceRecipes.pyrolyzePolyolefin)
-                .RegisterRecipes(PyrolyzingFurnaceRecipes.overheatPyrolyzePolyolefin);
+                .RegisterRecipes(PyrolyzingFurnaceRecipes.overheatPyrolyzePolyolefin)
+                
+                .RegisterRecipes(PyrolyzingFurnaceRecipes.waterEvaporation)
+                .RegisterRecipes(PyrolyzingFurnaceRecipes.alcoholEvaporation)
+                .RegisterRecipes(PyrolyzingFurnaceRecipes.lipobondAgentEvaporation);
             
             furnaceReadout.SetValue(furnaceTemperature);
             temperatureHistory.Add((furnaceTemperature, feedTemperature));
@@ -261,7 +265,5 @@ namespace MoreChemicalExpansions.main.machines
             
             temperatureChart.dirty = true;
         }
-        
-        
     }
 }

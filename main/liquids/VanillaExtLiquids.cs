@@ -21,10 +21,10 @@ namespace MoreChemicalExpansions.main.liquids
                 particleSize = 5
             }, "FFE6C1",1);
             
-            // 蝇蕈素
+            // 蝇蕈醇
             ChemLiquid.RegisterLiquid(new Liquid { 
-                identifier = "mce_amanitine",
-                displayName = Utils.Text("mce.amanitine.name"),
+                identifier = "mce_muscimol",
+                displayName = Utils.Text("mce.muscimol.name"),
                 particleSize = 5
             }, "E3D0A6",1);
             

@@ -5,8 +5,8 @@ gas_contents_mixture,混合气体
 
 
 mce.vapour.name,水蒸气
-mce.ethanol_vapor.name,乙醇蒸汽
-mce.lipobond_agent_vapor.name,脂合剂蒸汽
+mce.ethanol_vapor.name,乙醇蒸气
+mce.lipobond_agent_vapor.name,脂合剂蒸气
 mce.methane.name,甲烷
 mce.hydrogen.name,氢气
 
@@ -24,7 +24,7 @@ mce.polyaromatic_hydrocarbon.name,多环芳烃
 
 mce.chloro_dream_cap_extract.name,氯代梦帽菇素
 mce.7_8_dichlorocaffeine.name,"7,8-二氯咖啡因"
-mce.amanitine.name,蝇蕈素
+mce.muscimol.name,蝇蕈醇
 mce.nightcapine.name,梦魇帽碱
 mce.dephospho_dream_cap_extract.name,脱磷酸梦帽菇素
 mce.starch_monochloride.name,淀粉单氯化物

@@ -19,6 +19,7 @@ namespace MoreChemicalExpansions.core.chem
 
         public static void RegisterVanillaRecipes()
         {
+            // 
             Register(microbeHeat);
             Register(microbeAlcohol);
             Register(organicWasteHeat);
@@ -41,6 +42,16 @@ namespace MoreChemicalExpansions.core.chem
             Register(methylolHeatReaction);
             Register(chlorineReaction);
             Register(boilingReaction);
+            
+            // 
+            Register(catalyticCultureHeat);
+            Register(plantMatterCharring);
+            Register(starchCharring);
+            Register(sugarCharring);
+            Register(charAshing);
+            Register(saltpeterReaction);
+            Register(blackPowderReaction);
+            Register(sugarPrecipitation);
         }
 
         private static readonly BaseRecipe microbeHeat = new BaseRecipe(100,
@@ -67,6 +78,20 @@ namespace MoreChemicalExpansions.core.chem
                 if (alcohol < totalVolume * 0.4) return;
                 int microbes = container.modifiedState.dict[Liquid.GetCurrentPartFromId("microbe")].GetInt();
                 container.ModifyTag(Liquid.GetCurrentPartFromId("microbe"), state => state.Enable().SetInt(microbes - Math.Min(microbes, alcohol)), true);
+            });
+        
+        private static readonly BaseRecipe catalyticCultureHeat = new BaseRecipe(250,
+            new[] { "catalytic_culture" },
+            new[] { "catalytic_culture" },
+            container =>
+            {
+                double temp = container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble();
+                if (temp < 70) return;
+                
+                string part = Liquid.GetCurrentPartFromId("catalytic_culture");
+                int culture = container.modifiedState.dict[part].GetInt();
+                int remaining = temp >= 100 ? 0 : (int)(culture * 0.8);
+                container.ModifyTag(part, state => state.Enable().SetInt(remaining), true);
             });
 
         private static readonly BaseRecipe organicWasteHeat = new BaseRecipe(300,
@@ -124,23 +149,19 @@ namespace MoreChemicalExpansions.core.chem
             new[] { "coffee_mush", "caffeine", "plant_matter" },
             container =>
             {
-                if (container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble() < 50.0) return;
-
-                int coffee_mush = container.modifiedState.dict[Liquid.GetCurrentPartFromId("coffee_mush")].GetInt();
+                if (container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble() < 50) return;
+                int mush = container.modifiedState.dict[Liquid.GetCurrentPartFromId("coffee_mush")].GetInt();
                 int alcohol = container.modifiedState.dict[Liquid.GetCurrentPartFromId("alcohol")].GetInt();
-
-                int mushToProcess = Math.Max(1, (int) Math.Round(coffee_mush * 0.15d));
-
-                double productivity = Math.Min(1, (double) alcohol /  mushToProcess / 5.0) * 0.75;
-
-                int extractAmount = (int) Math.Round(mushToProcess * productivity);
-                int plantMatterAmount = mushToProcess - extractAmount;
-
-                container.ModifyTag(Liquid.GetCurrentPartFromId("coffee_mush"), state => state.Enable().SetInt(coffee_mush - mushToProcess), true);
-                int currentExtract = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("caffeine")).GetInt();
-                container.ModifyTag(Liquid.GetCurrentPartFromId("caffeine"), state => state.Enable().SetInt(currentExtract + extractAmount), true);
+                int processed = Math.Max(1, (int)Math.Round(mush * 0.2));
+                int solventBasis = Math.Max(1, (int)Math.Round(mush * 0.15));
+                double productivity = Math.Min(1.0, (double)alcohol / solventBasis / 5.0) * 0.75;
+                int caffeine = (int)Math.Round(processed * productivity);
+                int plantMatter = processed - caffeine;
+                container.ModifyTag(Liquid.GetCurrentPartFromId("coffee_mush"), state => state.Enable().SetInt(mush - processed), true);
+                int currentCaffeine = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("caffeine")).GetInt();
+                container.ModifyTag(Liquid.GetCurrentPartFromId("caffeine"), state => state.Enable().SetInt(currentCaffeine + caffeine), true);
                 int currentPlantMatter = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("plant_matter")).GetInt();
-                container.ModifyTag(Liquid.GetCurrentPartFromId("plant_matter"), state => state.Enable().SetInt(currentPlantMatter + plantMatterAmount), true);
+                container.ModifyTag(Liquid.GetCurrentPartFromId("plant_matter"), state => state.Enable().SetInt(currentPlantMatter + plantMatter), true);
             });
 
         private static readonly BaseRecipe coffeeWaterExtraction = new BaseRecipe(700,
@@ -150,14 +171,17 @@ namespace MoreChemicalExpansions.core.chem
             {
                 if (container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble() < 80) return;
                 int mush = container.modifiedState.dict[Liquid.GetCurrentPartFromId("coffee_mush")].GetInt();
-                int processed = Math.Max(1, (int)Math.Round(mush * 0.05));
-                double ratio = (double)container.modifiedState.dict[Liquid.GetCurrentPartFromId("water")].GetInt() / processed;
-                int caffeine = (int)Math.Round(processed * (0.125 * Math.Min(1, ratio / 5.0)));
+                int water = container.modifiedState.dict[Liquid.GetCurrentPartFromId("water")].GetInt();
+                int processed = Math.Max(1, (int)Math.Round(mush * 0.2));
+                int waterBasis = Math.Max(1, (int)Math.Round(mush * 0.05));
+                double productivity = Math.Min(1.0, (double)water / waterBasis / 5.0) * 0.125;
+                int caffeine = (int)Math.Round(processed * productivity);
+                int plantMatter = processed - caffeine;
                 container.ModifyTag(Liquid.GetCurrentPartFromId("coffee_mush"), state => state.Enable().SetInt(mush - processed), true);
                 int currentCaffeine = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("caffeine")).GetInt();
-                container.ModifyTag(Liquid.GetCurrentPartFromId("caffeine"), state => state.Enable().SetInt(currentCaffeine + (caffeine)), true);
+                container.ModifyTag(Liquid.GetCurrentPartFromId("caffeine"), state => state.Enable().SetInt(currentCaffeine + caffeine), true);
                 int currentPlantMatter = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("plant_matter")).GetInt();
-                container.ModifyTag(Liquid.GetCurrentPartFromId("plant_matter"), state => state.Enable().SetInt(currentPlantMatter + (processed - caffeine)), true);
+                container.ModifyTag(Liquid.GetCurrentPartFromId("plant_matter"), state => state.Enable().SetInt(currentPlantMatter + plantMatter), true);
             });
 
         private static readonly BaseRecipe nomoreReaction = new BaseRecipe(800,
@@ -265,7 +289,128 @@ namespace MoreChemicalExpansions.core.chem
                 int currentPlantMatter = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("plant_matter")).GetInt();
                 container.ModifyTag(Liquid.GetCurrentPartFromId("plant_matter"), state => state.Enable().SetInt(currentPlantMatter + (degraded)), true);
             });
+        
+        private static readonly BaseRecipe plantMatterCharring = new BaseRecipe(1210,
+            new[] { "plant_matter" },
+            new[] { "plant_matter", "char" },
+            container =>
+            {
+                double temp = container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble();
+                if (temp < 130 || Utils.IsWet(container)) return;
 
+                int plantMatter = container.modifiedState.dict[Liquid.GetCurrentPartFromId("plant_matter")].GetInt();
+                int processed = Math.Min(plantMatter, Math.Max(100, (int)Math.Round(plantMatter * 0.2)));
+                int produced = (int)Math.Round(processed * 0.5);
+                container.ModifyTag(Liquid.GetCurrentPartFromId("plant_matter"), state => state.Enable().SetInt(plantMatter - processed), true);
+                int charcoal = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("char")).GetInt();
+                container.ModifyTag(Liquid.GetCurrentPartFromId("char"), state => state.Enable().SetInt(charcoal + produced), true);
+            });
+
+        private static readonly BaseRecipe starchCharring = new BaseRecipe(1211,
+            new[] { "starch" },
+            new[] { "starch", "char" },
+            container =>
+            {
+                double temp = container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble();
+                if (temp < 130 || Utils.IsWet(container)) return;
+
+                int starch = container.modifiedState.dict[Liquid.GetCurrentPartFromId("starch")].GetInt();
+                int processed = Math.Min(starch, Math.Max(100, (int)Math.Round(starch * 0.2)));
+                int produced = (int)Math.Round(processed * 0.5);
+                container.ModifyTag(Liquid.GetCurrentPartFromId("starch"), state => state.Enable().SetInt(starch - processed), true);
+                int charcoal = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("char")).GetInt();
+                container.ModifyTag(Liquid.GetCurrentPartFromId("char"), state => state.Enable().SetInt(charcoal + produced), true);
+            });
+
+        private static readonly BaseRecipe sugarCharring = new BaseRecipe(1212,
+            new[] { "sugar" },
+            new[] { "sugar", "char" },
+            container =>
+            {
+                double temp = container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble();
+                if (temp < 130 || Utils.IsWet(container)) return;
+
+                int sugar = container.modifiedState.dict[Liquid.GetCurrentPartFromId("sugar")].GetInt();
+                int processed = Math.Min(sugar, Math.Max(100, (int)Math.Round(sugar * 0.2)));
+                int produced = (int)Math.Round(processed * 0.5);
+                container.ModifyTag(Liquid.GetCurrentPartFromId("sugar"), state => state.Enable().SetInt(sugar - processed), true);
+                int charcoal = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("char")).GetInt();
+                container.ModifyTag(Liquid.GetCurrentPartFromId("char"), state => state.Enable().SetInt(charcoal + produced), true);
+            });
+        
+        private static readonly BaseRecipe charAshing = new BaseRecipe(1220,
+            new[] { "char" },
+            new[] { "char", "mineral" },
+            container =>
+            {
+                double temp = container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble();
+                if (temp <= 150 || Utils.IsWet(container)) return;
+                string charPart = Liquid.GetCurrentPartFromId("char");
+                string mineralPart = Liquid.GetCurrentPartFromId("mineral");
+                int charcoal = container.modifiedState.dict[charPart].GetInt();
+                double factor = Math.Min(1.0, (temp - 150) / 10.0);
+                int burned = (int)Math.Round(charcoal * 0.005 * factor);
+                if (burned <= 0) return;
+                int ash = (int)Math.Round(burned * 0.25);
+                int mineral = container.modifiedState.GetTag(mineralPart).GetInt();
+                container.ModifyTag(charPart, state => state.Enable().SetInt(charcoal - burned), true);
+                container.ModifyTag(mineralPart, state => state.Enable().SetInt(mineral + ash), true);
+            });
+        
+        private static readonly BaseRecipe saltpeterReaction = new BaseRecipe(1230,
+            new[] { "organic_waste", "mineral", "catalytic_culture" },
+            new[] { "organic_waste", "mineral", "saltpeter", "debris" },
+            container =>
+            {
+                double temp = container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble();
+                if (temp < 20 || temp > 40) return;
+                string wastePart = Liquid.GetCurrentPartFromId("organic_waste");
+                string mineralPart = Liquid.GetCurrentPartFromId("mineral");
+                int waste = container.modifiedState.dict[wastePart].GetInt();
+                int mineral = container.modifiedState.dict[mineralPart].GetInt();
+                int culture = container.modifiedState.dict[Liquid.GetCurrentPartFromId("catalytic_culture")].GetInt();
+                double factor = Math.Min(1.0, culture * 20.0 / waste);
+                int processed = Math.Max((int)Math.Round(waste * 0.2 * factor), (int)(10 * factor));
+                processed = (int)Math.Min(processed, Math.Min(waste, mineral * 40L));
+                if (processed <= 0) return;
+                int produced = (int)Math.Round(processed * 0.25);
+                int used = Math.Min(mineral, (int)Math.Round(produced / 10.0, MidpointRounding.AwayFromZero));
+                string saltPart = Liquid.GetCurrentPartFromId("saltpeter");
+                string debrisPart = Liquid.GetCurrentPartFromId("debris");
+                int salt = container.modifiedState.GetTag(saltPart).GetInt();
+                int debris = container.modifiedState.GetTag(debrisPart).GetInt();
+                container.ModifyTag(wastePart, state => state.Enable().SetInt(waste - processed), true);
+                container.ModifyTag(mineralPart, state => state.Enable().SetInt(mineral - used), true);
+                container.ModifyTag(saltPart, state => state.Enable().SetInt(salt + produced), true);
+                container.ModifyTag(debrisPart, state => state.Enable().SetInt(debris + (processed - produced)), true);
+            });
+
+        private static readonly BaseRecipe blackPowderReaction = new BaseRecipe(1240,
+            new[] {"sulfur", "saltpeter", "char" },
+            new[] { "sulfur", "saltpeter", "char", "black_powder" },
+            container =>
+            {
+                int sulfur = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("sulfur")).GetInt();
+                int saltpeter = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("saltpeter")).GetInt();
+                int char_ = container.modifiedState.dict[Liquid.GetCurrentPartFromId("char")].GetInt();
+                int black_powder = container.modifiedState.dict[Liquid.GetCurrentPartFromId("black_powder")].GetInt();
+                
+                int available = Math.Min(saltpeter / 15, Math.Min(char_ / 3, sulfur / 2));
+                if (available <= 0) return;
+                
+                int processed = Math.Min(available, Math.Max(50, (int)Math.Round(available * 0.2)));
+                
+                int saltpeterUsed = processed * 15;
+                int charUsed = processed * 3;
+                int sulfurUsed = processed * 2;
+                int produced = saltpeterUsed + charUsed + sulfurUsed;
+                
+                container.ModifyTag(Liquid.GetCurrentPartFromId("sulfur"), state => state.Enable().SetInt(sulfur - sulfurUsed), true);
+                container.ModifyTag(Liquid.GetCurrentPartFromId("saltpeter"), state => state.Enable().SetInt(saltpeter - saltpeterUsed), true);
+                container.ModifyTag(Liquid.GetCurrentPartFromId("char"), state => state.Enable().SetInt(char_ - charUsed), true);
+                container.ModifyTag(Liquid.GetCurrentPartFromId("black_powder"), state => state.Enable().SetInt(black_powder + produced), true);
+            });
+        
         private static readonly BaseRecipe organicWasteMineralization = new BaseRecipe(1300,
             new[] { "organic_waste" },
             new[] { "organic_waste", "mineral", "acid", "base" },
@@ -282,10 +427,8 @@ namespace MoreChemicalExpansions.core.chem
                 int consumed = (processed + 39) / 40;
                 int acidConsumed = Math.Min(acid, consumed);
                 int baseConsumed = Math.Min(alkali, consumed - acidConsumed);
-                if (acidConsumed > 0)
-                    container.ModifyTag(Liquid.GetCurrentPartFromId("acid"), state => state.Enable().SetInt(acid - acidConsumed), true);
-                if (baseConsumed > 0)
-                    container.ModifyTag(Liquid.GetCurrentPartFromId("base"), state => state.Enable().SetInt(alkali - baseConsumed), true);
+                if (acidConsumed > 0) container.ModifyTag(Liquid.GetCurrentPartFromId("acid"), state => state.Enable().SetInt(acid - acidConsumed), true);
+                if (baseConsumed > 0) container.ModifyTag(Liquid.GetCurrentPartFromId("base"), state => state.Enable().SetInt(alkali - baseConsumed), true);
             });
 
         private static readonly BaseRecipe acidBaseMicrobeKill = new BaseRecipe(1400,
@@ -346,6 +489,29 @@ namespace MoreChemicalExpansions.core.chem
                 container.ModifyTag(Liquid.GetCurrentPartFromId("base"), state => state.Enable().SetInt(Math.Max(0, alkali - Math.Min(baseExcess, denatured))), true);
             });
 
+        private static readonly BaseRecipe sugarPrecipitation = new BaseRecipe(1650,
+            new[] { "sugar" },
+            new[] { "sugar", "acid", "base", "debris" },
+            container =>
+            {
+                string acidPart = Liquid.GetCurrentPartFromId("acid");
+                string basePart = Liquid.GetCurrentPartFromId("base");
+                int acid = container.modifiedState.GetTag(acidPart).GetInt();
+                int alkali = container.modifiedState.GetTag(basePart).GetInt();
+                if (acid == alkali) return;
+
+                string sugarPart = Liquid.GetCurrentPartFromId("sugar");
+                string debrisPart = Liquid.GetCurrentPartFromId("debris");
+                int sugar = container.modifiedState.dict[sugarPart].GetInt();
+                int available = Math.Min(sugar, Math.Abs(acid - alkali));
+                int processed = Math.Max(1, (int)(available * 0.2));
+                int debris = container.modifiedState.GetTag(debrisPart).GetInt();
+                container.ModifyTag(sugarPart, state => state.Enable().SetInt(sugar - processed), true);
+                container.ModifyTag(debrisPart, state => state.Enable().SetInt(debris + processed), true);
+                if (acid > alkali) container.ModifyTag(acidPart, state => state.Enable().SetInt(acid - processed), true);
+                else container.ModifyTag(basePart, state => state.Enable().SetInt(alkali - processed), true);
+            });
+        
         private static readonly BaseRecipe lipobondAgentSedimentation = new BaseRecipe(1700,
             new[] { "lipobond_agent", "fat" },
             new[] { "fat", "lipobond_agent", "debris" },
@@ -406,7 +572,7 @@ namespace MoreChemicalExpansions.core.chem
 
         private static readonly BaseRecipe chlorineReaction = new BaseRecipe(2100,
             new[] { "chlorine", "water" },
-            new[] { "chlorine", "microbe", "chemical_contaminant" },
+            new[] { "chlorine", "microbe", "chemical_contaminant", "catalytic_culture" },
             container =>
             {
                 int chlorine = container.modifiedState.dict[Liquid.GetCurrentPartFromId("chlorine")].GetInt();
@@ -417,13 +583,22 @@ namespace MoreChemicalExpansions.core.chem
                 int totalVolume = 0;
                 foreach (Liquid liquid in Liquid.Liquids)
                     totalVolume += container.modifiedState.GetTag(liquid.currentPart).GetInt();
+                
                 int floor = (int)(totalVolume * 0.007f);
                 int removed = (int)Math.Min(Math.Max(0, contaminant - floor), capacity);
+                capacity -= removed;
+                int killed = (int)Math.Min(microbes, capacity);
+                capacity -= killed;
+                string culturePart = Liquid.GetCurrentPartFromId("catalytic_culture");
+                int culture = container.modifiedState.GetTag(culturePart).GetInt();
+                int destroyed = (int)Math.Min(culture, capacity);
                 int remaining = chlorine - consumed;
                 int degraded = Math.Min(remaining, Math.Max(1000, (int)(remaining * 0.2)));
+
                 container.ModifyTag(Liquid.GetCurrentPartFromId("chlorine"), state => state.Enable().SetInt(remaining - degraded), true);
-                container.ModifyTag(Liquid.GetCurrentPartFromId("microbe"), state => state.Enable().SetInt(microbes - (int)Math.Min(microbes, capacity - removed)), true);
+                container.ModifyTag(Liquid.GetCurrentPartFromId("microbe"), state => state.Enable().SetInt(microbes - killed), true);
                 container.ModifyTag(Liquid.GetCurrentPartFromId("chemical_contaminant"), state => state.Enable().SetInt(contaminant - removed), true);
+                if (destroyed > 0) container.ModifyTag(culturePart, state => state.Enable().SetInt(culture - destroyed), true);
             });
 
         private static readonly BaseRecipe boilingReaction = new BaseRecipe(2200,
