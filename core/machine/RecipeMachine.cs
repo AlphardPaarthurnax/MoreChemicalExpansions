@@ -39,7 +39,7 @@ namespace MoreChemicalExpansions.core.machine
         private bool qualityModuleEnabled = false;
         private Func<int, int, int> efficiencyModuleConverter = (basePower, percent) => basePower - basePower * percent / 100;
         private Func<int, int, int> performanceModuleConverter = (baseWork, percent) => baseWork + baseWork * percent / 100;
-        private Func<int, int, int> qualityModuleConverter = (basis, percent) => percent / 100 * basis;
+        private Func<int, int, int> qualityModuleConverter = (basis, percent) => basis * percent / 100;
         private Func<int, int, int, IEnumerable<string>> efficiencyTooltipFormulas;
         private Func<int, int, int, IEnumerable<string>> performanceTooltipFormulas;
         private (string labelKey, string unit, Func<int, int, int, IEnumerable<string>> formulas) qualityTooltip;
@@ -496,25 +496,11 @@ namespace MoreChemicalExpansions.core.machine
         
         internal static void RegisterAdvancedUITooltip()
         {
-            // 找到AdvancedUi取得类型
             LoadedMod Lmod = ModLoader.Mods.Find(mod => mod.IsEnabled && mod.Manifest?.ID == "tinyblack.advancedui.prototype");
-
             if (Lmod?.Assembly == null) return;
 
-            Assembly assembly = Lmod.Assembly;
-            Type captureType = assembly.GetType("AdvancedUI.Prototype.Capture");
-            Type readType = assembly.GetType("AdvancedUI.Prototype.NativeDetails");
-            Type rowsType = assembly.GetType("AdvancedUI.Prototype.BonusRows");
-            Type apiType = assembly.GetType("AdvancedUI.Api.AUIProperties");
-            
-            if (captureType == null || readType == null || rowsType == null || apiType == null) return;
-            // chapter 1
-
-            Type itemDataType = AccessTools.Method(captureType, "ReadItem")?.ReturnType;
-            if (itemDataType == null) return;
-            // chapter 2
-            RegisterAdvancedUIMod(readType, rowsType, apiType, itemDataType);
-            RegisterAdvancedUISlots(readType, itemDataType);
+            RegisterAdvancedUIMod();
+            RegisterAdvancedUISlots();
         }
         internal static void UnregisterAdvancedUIQualityTooltip()
         {
@@ -530,51 +516,51 @@ namespace MoreChemicalExpansions.core.machine
             }
         }
         /** 模组 */
-        private static void RegisterAdvancedUIMod(Type readType, Type rowsType, Type apiType, Type itemDataType)
+        private static void RegisterAdvancedUIMod()
         {
             if (advancedQualityUi.HasValue) return;
-            
-            MethodInfo read = AccessTools.Method(readType, "Read", new[] { typeof(GameItem), itemDataType });
-            MethodInfo row = AccessTools.Method(rowsType, "Row", new[]
+
+            Type itemDataType = AccessTools.TypeByName("AdvancedUI.Prototype.ItemData");
+            if (itemDataType == null) return;
+
+            MethodInfo read = AccessTools.Method("AdvancedUI.Prototype.NativeDetails:Read", new[] { typeof(GameItem), itemDataType });
+            MethodInfo row = AccessTools.Method("AdvancedUI.Prototype.BonusRows:Row", new[]
             {
                 typeof(string), typeof(string), typeof(int),
                 typeof(double), typeof(double), typeof(string), typeof(string)
             });
 
-            FieldInfo bonuses = AccessTools.Field(itemDataType, "bonuses");
-            FieldInfo formulas = row == null ? null : AccessTools.Field(row.ReturnType, "formulas");
-            FieldInfo id = row == null ? null : AccessTools.Field(row.ReturnType, "id");
-
-            MethodInfo invalidate = AccessTools.Method(apiType, "Invalidate", new[] { typeof(GameItem) });
+            FieldInfo bonuses = AccessTools.Field("AdvancedUI.Prototype.ItemData:bonuses");
+            FieldInfo formulas = AccessTools.Field("AdvancedUI.Prototype.Entry:formulas");
+            FieldInfo id = AccessTools.Field("AdvancedUI.Prototype.Entry:id");
+            MethodInfo invalidate = AccessTools.Method("AdvancedUI.Api.AUIProperties:Invalidate", new[] { typeof(GameItem) });
 
             if (read == null || row == null || bonuses == null || formulas == null || id == null || invalidate == null) return;
-            // 取值
 
             MethodInfo postfix = AccessTools.Method(typeof(RecipeMachine), nameof(AppendAdvancedUIQuality));
-
             Action<GameItem> invalidateItem = (Action<GameItem>)invalidate.CreateDelegate(typeof(Action<GameItem>));
 
             advancedQualityHarmony.Patch(read, postfix: new HarmonyMethod(postfix));
             advancedQualityUi = (read, postfix, row, bonuses, id, formulas, invalidateItem);
         }
         /** 槽 */
-        private static void RegisterAdvancedUISlots(Type nativeDetails, Type itemData)
+        private static void RegisterAdvancedUISlots()
         {
             if (advancedSlotsUi.HasValue) return;
 
-            MethodInfo read = AccessTools.Method(nativeDetails, "ReadProcessSlots", new[] { typeof(GameItem), itemData, typeof(bool) });
-            MethodInfo inventory = AccessTools.Method(nativeDetails, "Inventory", new[] { itemData, typeof(GameInventory), typeof(string), typeof(bool) });
-            MethodInfo slot = AccessTools.Method(nativeDetails, "Slot", new[] { itemData, typeof(GameItem), typeof(string), typeof(bool), typeof(double) });
+            Type itemData = AccessTools.TypeByName("AdvancedUI.Prototype.ItemData");
+            if (itemData == null) return;
 
-            FieldInfo contents = AccessTools.Field(itemData, "contents");
-            Type entryType = nativeDetails.Assembly.GetType("AdvancedUI.Prototype.Entry");
-            FieldInfo entryId = entryType == null ? null : AccessTools.Field(entryType, "id");
+            MethodInfo read = AccessTools.Method("AdvancedUI.Prototype.NativeDetails:ReadProcessSlots", new[] { typeof(GameItem), itemData, typeof(bool) });
+            MethodInfo inventory = AccessTools.Method("AdvancedUI.Prototype.NativeDetails:Inventory", new[] { itemData, typeof(GameInventory), typeof(string), typeof(bool) });
+            MethodInfo slot = AccessTools.Method("AdvancedUI.Prototype.NativeDetails:Slot", new[] { itemData, typeof(GameItem), typeof(string), typeof(bool), typeof(double) });
 
-            if (read == null || inventory == null || slot == null || contents == null || entryId == null)
-                return;
+            FieldInfo contents = AccessTools.Field("AdvancedUI.Prototype.ItemData:contents");
+            FieldInfo entryId = AccessTools.Field("AdvancedUI.Prototype.Entry:id");
+
+            if (read == null || inventory == null || slot == null || contents == null || entryId == null) return;
 
             MethodInfo postfix = AccessTools.Method(typeof(RecipeMachine), nameof(AppendAdvancedUISlots));
-
             advancedQualityHarmony.Patch(read, postfix: new HarmonyMethod(postfix));
             advancedSlotsUi = (read, postfix, inventory, slot, contents, entryId);
         }
@@ -590,6 +576,24 @@ namespace MoreChemicalExpansions.core.machine
                 return;
 
             IList bonuses = (IList)advancedQualityUi.Value.bonuses.GetValue(__1);
+            
+            // 清理 AdvancedUI 自动补全的模块加成条目
+            for (int i = bonuses.Count - 1; i >= 0; i--)
+            {
+                string entryId = (string)advancedQualityUi.Value.id.GetValue(bonuses[i]);
+                if (entryId == "machine-energy" && (owner.Battery == null || !owner.efficiencyModuleEnabled))
+                {
+                    bonuses.RemoveAt(i);
+                }
+                if ((entryId == "machine-speed" || entryId == "machine-performance") && !owner.performanceModuleEnabled)
+                {
+                    bonuses.RemoveAt(i);
+                }
+                if (entryId == "machine-quality" && (!owner.qualityModuleEnabled || owner.qualityTooltip.labelKey != null))
+                {
+                    bonuses.RemoveAt(i);
+                }
+            }
             
             // 写条目
             if (owner.qualityModuleEnabled && owner.qualityTooltip.labelKey != null && bonuses.Cast<object>().All(entry => (string)advancedQualityUi.Value.id.GetValue(entry) != Utils.ModId + ".machine-quality"))

@@ -33,7 +33,7 @@ mce.chlorinated_lignin.name,氯代木质素
 
 mce.sorting_machine.name,分选机
 mce.sorting_machine.description,将大块固体分拣回收。
-mce.sorting_machine.tooltip.efficiency,
+mce.sorting_machine.tooltip.efficiency,耗电 = max(1, 基础耗电 {0} − 向下取整({0} × {1}%) ) = {2} KJ
 mce.sorting_machine.tooltip.performance,无效果
 mce.sorting_machine.tooltip.quality.label,产出概率
 mce.sorting_machine.tooltip.quality.text,产出概率 = 配方概率 + 向下取整({0} × {1}%) = 配方概率 + {2}

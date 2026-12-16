@@ -74,25 +74,35 @@ namespace MoreChemicalExpansions.core.gas
             /** 绑定 AdvancedUI 成员 */
             internal NativeContents(Assembly assembly)
             {
-                Type api = assembly.GetType("AdvancedUI.Api.AUIProperties", true);
-                available = (Func<bool>)RequireMethod(api, "get_IsAvailable").CreateDelegate(typeof(Func<bool>));
-                invalidate = (Action<GameItem>)RequireMethod(api, "Invalidate").CreateDelegate(typeof(Action<GameItem>));
-
-                Type capture = assembly.GetType("AdvancedUI.Prototype.Capture", true);
-                readItem = RequireMethod(capture, "ReadItem", BindingFlags.NonPublic);
-                itemContents = RequireField(readItem.ReturnType, "contents");
-
-                Type entry = assembly.GetType("AdvancedUI.Prototype.Entry", true);
-                Type part = assembly.GetType("AdvancedUI.Prototype.Part", true);
-                createEntry = entry.GetConstructor(Type.EmptyTypes) ?? throw new MissingMethodException(entry.FullName, ".ctor");
-                createPart = part.GetConstructor(Type.EmptyTypes) ?? throw new MissingMethodException(part.FullName, ".ctor");
-                entryFields = BindFields(entry, "id", "kind", "label", "current", "max", "unit", "contentName", "note", "provider", "parts");
-                partFields = BindFields(part, "id", "name", "amount", "percent");
-
-                postfix = RequireMethod(typeof(AdvancedUIGasTooltip), nameof(AppendGasContents), BindingFlags.NonPublic);
-                colorPostfix = RequireMethod(typeof(AdvancedUIGasTooltip), nameof(ApplyComponentColor), BindingFlags.NonPublic);
-                componentColor = assembly.GetType("AdvancedUI.Prototype.PanelLayout")?.GetMethod("ComponentColor",
-                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static, null, new[] { typeof(string) }, null);
+                available = (Func<bool>)AccessTools.Method("AdvancedUI.Api.AUIProperties:get_IsAvailable").CreateDelegate(typeof(Func<bool>));
+                invalidate = (Action<GameItem>)AccessTools.Method("AdvancedUI.Api.AUIProperties:Invalidate", new[] { typeof(GameItem) }).CreateDelegate(typeof(Action<GameItem>));
+                readItem = AccessTools.Method("AdvancedUI.Prototype.Capture:ReadItem");
+                itemContents = AccessTools.Field("AdvancedUI.Prototype.ItemData:contents");
+                createEntry = AccessTools.Constructor(AccessTools.TypeByName("AdvancedUI.Prototype.Entry"), Type.EmptyTypes);
+                createPart = AccessTools.Constructor(AccessTools.TypeByName("AdvancedUI.Prototype.Part"), Type.EmptyTypes);
+                entryFields = new Dictionary<string, FieldInfo>(StringComparer.Ordinal)
+                {
+                    { "id", AccessTools.Field("AdvancedUI.Prototype.Entry:id") },
+                    { "kind", AccessTools.Field("AdvancedUI.Prototype.Entry:kind") },
+                    { "label", AccessTools.Field("AdvancedUI.Prototype.Entry:label") },
+                    { "current", AccessTools.Field("AdvancedUI.Prototype.Entry:current") },
+                    { "max", AccessTools.Field("AdvancedUI.Prototype.Entry:max") },
+                    { "unit", AccessTools.Field("AdvancedUI.Prototype.Entry:unit") },
+                    { "contentName", AccessTools.Field("AdvancedUI.Prototype.Entry:contentName") },
+                    { "note", AccessTools.Field("AdvancedUI.Prototype.Entry:note") },
+                    { "provider", AccessTools.Field("AdvancedUI.Prototype.Entry:provider") },
+                    { "parts", AccessTools.Field("AdvancedUI.Prototype.Entry:parts") }
+                };
+                partFields = new Dictionary<string, FieldInfo>(StringComparer.Ordinal)
+                {
+                    { "id", AccessTools.Field("AdvancedUI.Prototype.Part:id") },
+                    { "name", AccessTools.Field("AdvancedUI.Prototype.Part:name") },
+                    { "amount", AccessTools.Field("AdvancedUI.Prototype.Part:amount") },
+                    { "percent", AccessTools.Field("AdvancedUI.Prototype.Part:percent") }
+                };
+                postfix = AccessTools.Method(typeof(AdvancedUIGasTooltip), nameof(AppendGasContents));
+                colorPostfix = AccessTools.Method(typeof(AdvancedUIGasTooltip), nameof(ApplyComponentColor));
+                componentColor = AccessTools.Method("AdvancedUI.Prototype.PanelLayout:ComponentColor", new[] { typeof(string) });
                 harmony.Patch(readItem, postfix: new HarmonyMethod(postfix));
                 if (componentColor != null)
                     harmony.Patch(componentColor, postfix: new HarmonyMethod(colorPostfix));
@@ -140,17 +150,6 @@ namespace MoreChemicalExpansions.core.gas
                 ((IList)itemContents.GetValue(data)).Add(entry); // 添加记录
                 return true;
             }
-
-            // ---- 一些反射 ----
-            private static MethodInfo RequireMethod(Type type, string name, BindingFlags visibility = BindingFlags.Public) =>
-                type.GetMethod(name, visibility | BindingFlags.Static) ??
-                throw new MissingMethodException(type.FullName, name);
-            private static FieldInfo RequireField(Type type, string name) =>
-                type.GetField(name, BindingFlags.Public | BindingFlags.Instance) ??
-                throw new MissingFieldException(type.FullName, name);
-            private static Dictionary<string, FieldInfo> BindFields(Type type, params string[] names) =>
-                names.ToDictionary(name => name, name => RequireField(type, name), StringComparer.Ordinal);
-
             /** 刷新缓存 */
             private void Invalidate(GameItem item)
             {
