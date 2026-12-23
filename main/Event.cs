@@ -14,18 +14,15 @@ namespace MoreChemicalExpansions.main
 
         public static void OnEnable() {
             // Reg Gas
-            VanillaExtGas.RegisterGases();
             ABSGas.RegisterGases();
             // Reg Item
             ModHook.OnModItemDirectoryInit += ABSItems.RegisterItems;
-            ModHook.OnModItemDirectoryInit += TestItems.RegisterItems;
             ModHook.OnModItemDirectoryInit += GasTanks.RegisterItems;
             
         }
 
         public static void OnDisable() {
             ModHook.OnModItemDirectoryInit -= ABSItems.RegisterItems;
-            ModHook.OnModItemDirectoryInit -= TestItems.RegisterItems;
             ModHook.OnModItemDirectoryInit -= GasTanks.RegisterItems;
             
             RecipeMachine.UnregisterAdvancedUIQualityTooltip();
@@ -36,7 +33,6 @@ namespace MoreChemicalExpansions.main
             RecipeMachine.RegisterAdvancedUITooltip();
             // Reg Liquid
             ABSLiquids.RegisterLiquids();
-            VanillaExtLiquids.RegisterLiquids();
             
             ABSItems.PrepareSprites(mod);
             GasTanks.PrepareSprites(mod);

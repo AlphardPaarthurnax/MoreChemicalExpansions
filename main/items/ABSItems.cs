@@ -64,9 +64,6 @@ namespace MoreChemicalExpansions.main.items
                 .SetName(Utils.Text("mce.rubbish_cl_plastic.name"));
             
             item.SetGameItemType("MATERIAL");
-            
-            ChemicalHelper.InitChemItem(item, isBlendable: true);
-            ChemicalHelper.SetChemContentML(item, "mce_chloro_dream_cap_extract", 100d);
 
             ModHelper.SetSource(item, Utils.ModId, Utils.ModName);
             return item;

@@ -607,13 +607,18 @@ namespace MoreChemicalExpansions.core.chem
             container =>
             {
                 double temp = container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble();
+                GameItem still = VCECompat.IsActive ? VCECompat.StillOf(container) : null;
+                Dictionary<string, int> boiled = new Dictionary<string, int>();
                 foreach (Liquid liquid in Liquid.Liquids)
                 {
                     if (!liquid.isEvaporative || !(temp > liquid.boilingPoint)) continue;
                     int amount = container.modifiedState.GetTag(liquid.currentPart).GetInt();
+                    if (amount <= 0) continue;
                     int evaporated = Math.Min(amount, Math.Max(100, (int)(amount * 0.02)));
                     container.ModifyTag(liquid.currentPart, state => state.Enable().SetInt(amount - evaporated), true);
+                    if (still != null) boiled[liquid.identifier] = evaporated;
                 }
+                if (boiled.Count > 0) VCECompat.AddVapour(still, boiled);
             });
     }
 }

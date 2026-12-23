@@ -113,17 +113,13 @@ namespace MoreChemicalExpansions.main.machines
             this.addItemSlot(1, "item_slot", Utils.Text("mce.pyrolyzing_furnace.item_slot"), true, 4, 4)
                 .addLiquidSlot(2, "liquid_slot", Utils.Text("mce.pyrolyzing_furnace.liquid_slot"), true, 2, 4)
                 .addGasSlot(3, "gas_slot", Utils.Text("mce.pyrolyzing_furnace.gas_slot"), true, 2, 4)
-                .addCustomPanel(4, MachineHelper.Panel(Utils.Text("mce.pyrolyzing_furnace.control"), controlLayout, "control"))
+                .addCustomPanel(4,
+                    MachineHelper.Panel(Utils.Text("mce.pyrolyzing_furnace.control"), controlLayout, "control"))
                 .SetEfficiencyModule(false)
                 .SetPerformanceModule(false)
                 .SetQualityModule(false)
                 .RegisterRecipes(PyrolyzingFurnaceRecipes.pyrolyzePolyolefin)
-                .RegisterRecipes(PyrolyzingFurnaceRecipes.overheatPyrolyzePolyolefin)
-                
-                .RegisterRecipes(PyrolyzingFurnaceRecipes.waterEvaporation)
-                .RegisterRecipes(PyrolyzingFurnaceRecipes.alcoholEvaporation)
-                .RegisterRecipes(PyrolyzingFurnaceRecipes.lipobondAgentEvaporation);
-            
+                .RegisterRecipes(PyrolyzingFurnaceRecipes.overheatPyrolyzePolyolefin);
             furnaceReadout.SetValue(furnaceTemperature);
             temperatureHistory.Add((furnaceTemperature, feedTemperature));
         }

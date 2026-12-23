@@ -47,6 +47,7 @@
     <Compile Include="core\chem\ChemLiquid.cs" />
     <Compile Include="core\chem\ChemRecipe.cs" />
     <Compile Include="core\chem\ChemRecipeMatch.cs" />
+    <Compile Include="core\chem\VCECompat.cs" />
     <Compile Include="core\data\RingBuffer.cs" />
     <Compile Include="core\gas\AdvancedUIGasTooltip.cs" />
     <Compile Include="core\gas\Gas.cs" />
@@ -72,17 +73,13 @@
     <Compile Include="core\Utils.cs" />
     <Compile Include="main\Event.cs" />
     <Compile Include="main\gas\ABSGas.cs" />
-    <Compile Include="main\gas\VanillaExtGas.cs" />
     <Compile Include="main\items\ABSItems.cs" />
     <Compile Include="main\items\GasTanks.cs" />
-    <Compile Include="main\items\TestItems.cs" />
     <Compile Include="main\liquids\ABSLiquids.cs" />
-    <Compile Include="main\liquids\VanillaExtLiquids.cs" />
     <Compile Include="main\machines\PyrolyzingFurnace.cs" />
     <Compile Include="main\machines\recipes\PyrolyzingFurnaceRecipes.cs" />
     <Compile Include="main\machines\SortingMachine.cs" />
     <Compile Include="main\recipes\ABSRecipes.cs" />
-    <Compile Include="main\recipes\VanillaExtRecipes.cs" />
     <Compile Include="main\Resources.cs" />
     <Compile Include="MoreChemicalExpansions.cs" />
     <Content Include="assets\**\*">

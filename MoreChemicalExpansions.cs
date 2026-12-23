@@ -40,6 +40,7 @@ namespace MoreChemicalExpansions
             modAssetsLoaded = true;
             
             TryRegisterMaterialIds();
+            VCECompat.Register();
             AdvancedUIGasTooltip.Register();
         }
         
