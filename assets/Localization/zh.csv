@@ -3,6 +3,10 @@ gas_contents_volume,已装 {0:0.###}/{1:0.###} 毫升
 gas_contents_empty,空
 gas_contents_mixture,混合气体
 
+item_med_bottle_red_name,硫酸溶液瓶
+item_med_bottle_blue_name,氢氧化钠溶液瓶
+liquid_acid,硫酸
+liquid_base,氢氧化钠
 
 mce.vapour.name,水蒸气
 mce.ethanol_vapor.name,乙醇蒸气

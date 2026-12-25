@@ -30,6 +30,9 @@
     <Reference Include="System">
       <HintPath>..\..\..\Steam\steamapps\common\Probably Stolen\Probably Stolen_Data\Managed\System.dll</HintPath>
     </Reference>
+    <Reference Include="Unity.Localization">
+      <HintPath>..\..\..\Steam\steamapps\common\Probably Stolen\Probably Stolen_Data\Managed\Unity.Localization.dll</HintPath>
+    </Reference>
     <Reference Include="Unity.TextMeshPro">
       <HintPath>..\..\..\Steam\steamapps\common\Probably Stolen\Probably Stolen_Data\Managed\Unity.TextMeshPro.dll</HintPath>
     </Reference>
@@ -55,6 +58,7 @@
     <Compile Include="core\gas\BaseGasTank.cs" />
     <Compile Include="core\gas\GasTooltip.cs" />
     <Compile Include="core\items\ItemRegistry.cs" />
+    <Compile Include="core\items\VanillaItemLocalization.cs" />
     <Compile Include="core\machine\hMachineSaveHook.cs" />
     <Compile Include="core\machine\MachineRecipe.cs" />
     <Compile Include="core\machine\hMachineSkipNight.cs" />

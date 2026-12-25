@@ -29,6 +29,7 @@ namespace MoreChemicalExpansions
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
             ModHook.OnLootTablesLoaded -= OnLootTablesLoaded;
             ModHook.OnCreateTooltipLate -= GasTooltip.Append;
+            VanillaItemLocalization.Unregister();
             AdvancedUIGasTooltip.Unregister();
         }
         
@@ -37,6 +38,7 @@ namespace MoreChemicalExpansions
             
             ModHook.OnModAssetsLoaded -= OnModAssetsLoaded;
             Event.OnModAssetsLoaded(mod);
+            VanillaItemLocalization.Register(mod);
             modAssetsLoaded = true;
             
             TryRegisterMaterialIds();

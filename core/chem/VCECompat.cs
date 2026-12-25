@@ -17,13 +17,8 @@ namespace MoreChemicalExpansions.core.chem
             source = ModLoader.Mods.Find(mod => mod.IsEnabled && mod.Manifest?.ID == "vanilla_chem_ext");
             if (IsActive)
             {
-                StillOf = (Func<GameItem, GameItem>)AccessTools
-                    .Method("VanillaChemExt.Condenser:StillOf", new[] { typeof(GameItem) })
-                    .CreateDelegate(typeof(Func<GameItem, GameItem>));
-                AddVapour = (Action<GameItem, Dictionary<string, int>>)AccessTools
-                    .Method("VanillaChemExt.Condenser:AddVapour",
-                        new[] { typeof(GameItem), typeof(Dictionary<string, int>) })
-                    .CreateDelegate(typeof(Action<GameItem, Dictionary<string, int>>));
+                StillOf = (Func<GameItem, GameItem>)AccessTools.Method("VanillaChemExt.Condenser:StillOf", new[] { typeof(GameItem) }).CreateDelegate(typeof(Func<GameItem, GameItem>));
+                AddVapour = (Action<GameItem, Dictionary<string, int>>)AccessTools.Method("VanillaChemExt.Condenser:AddVapour", new[] { typeof(GameItem), typeof(Dictionary<string, int>) }).CreateDelegate(typeof(Action<GameItem, Dictionary<string, int>>));
             }
         }
     }
