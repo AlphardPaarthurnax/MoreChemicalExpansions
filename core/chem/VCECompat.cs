@@ -13,6 +13,8 @@ namespace MoreChemicalExpansions.core.chem
 {
     public static class VCECompat
     {
+        public const string AceticAcidId = "ia_acetic_acid";
+        
         private static LoadedMod source;
         public static bool IsActive => source != null && source.IsEnabled;
         

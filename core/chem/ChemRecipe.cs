@@ -299,7 +299,7 @@ namespace MoreChemicalExpansions.core.chem
         
         private static readonly BaseRecipe plantMatterCharring = new BaseRecipe(1210,
             new[] { "plant_matter" },
-            new[] { "plant_matter", "char" },
+            VCECompat.IsActive ? new[] { "plant_matter", "char", VCECompat.AceticAcidId } : new[] { "plant_matter", "char" },
             container =>
             {
                 double temp = container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble();
@@ -308,6 +308,16 @@ namespace MoreChemicalExpansions.core.chem
                 int plantMatter = container.modifiedState.dict[Liquid.GetCurrentPartFromId("plant_matter")].GetInt();
                 int processed = Math.Min(plantMatter, Math.Max(100, (int)Math.Round(plantMatter * 0.2)));
                 int produced = (int)Math.Round(processed * 0.5);
+
+                if (VCECompat.IsActive)
+                {
+                    produced += (int)Math.Round(processed * 0.1);
+
+                    int acetic = (int)Math.Round(processed * 0.3);
+                    int current = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId(VCECompat.AceticAcidId)).GetInt();
+                    container.ModifyTag(Liquid.GetCurrentPartFromId(VCECompat.AceticAcidId), state => state.Enable().SetInt(current + acetic), true);
+                }
+                
                 container.ModifyTag(Liquid.GetCurrentPartFromId("plant_matter"), state => state.Enable().SetInt(plantMatter - processed), true);
                 int charcoal = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("char")).GetInt();
                 container.ModifyTag(Liquid.GetCurrentPartFromId("char"), state => state.Enable().SetInt(charcoal + produced), true);
