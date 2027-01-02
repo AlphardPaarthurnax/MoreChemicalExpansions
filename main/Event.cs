@@ -47,6 +47,11 @@ namespace MoreChemicalExpansions.main
             Resources.LoadSprites(mod);
         }
         
+        public static void OnMaterialsRegister()
+        {
+            
+        }
+        
         public static void OnLootTablesLoaded()
         {
             

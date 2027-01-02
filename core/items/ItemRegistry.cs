@@ -15,6 +15,13 @@ namespace MoreChemicalExpansions.core.items
         private static readonly List<string> items = new List<string>();
         private static readonly Dictionary<string, int> indexByItemId = new Dictionary<string, int>(StringComparer.Ordinal);
         public static int Offset { get; internal set; }
+        
+        public static bool IsItem(int uid) => Offset > 0 && uid >= Offset && uid - Offset < items.Count;
+        public static int GetId(string key)
+        {
+            int index = getIndexfromItemId(key);
+            return index < 0 ? 0 : getUIDfromID(index);
+        }
         public static int getIDfromUID(int uid) => uid-Offset;
         public static int getUIDfromID(int id) => id+Offset;
         public static GameItem getGameItemfromID(int id) => DirectoryMaster.Item(items[id]);

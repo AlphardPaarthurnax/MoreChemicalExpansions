@@ -109,12 +109,12 @@ namespace MoreChemicalExpansions.core
         }
 
         public static int GetId(string key) => ids.TryGetValue(key, out int id) ? id : 0;
-        public static Material GetMaterial(int id) => id > 0 ? materials[(id - 1) / 3] : null;
+        public static Material GetMaterial(int id) => id > 0 && id <= MaxId ? materials[(id - 1) / 3] : null;
         public static Material GetMaterial(string key) => GetMaterial(GetId(key));
         
-        public static bool IsLiquid(int id) => id % 3 == 1;
-        public static bool IsSolid(int id) => id % 3 == 2;
-        public static bool IsGas(int id) => id % 3 == 0;
+        public static bool IsLiquid(int id) => id > 0 && id <= MaxId && id % 3 == 1;
+        public static bool IsSolid(int id) => id > 0 && id <= MaxId && id % 3 == 2;
+        public static bool IsGas(int id) => id > 0 && id <= MaxId && id % 3 == 0;
         
         public static void Lock() => Locked = true;
     }

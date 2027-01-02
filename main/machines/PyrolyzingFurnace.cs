@@ -124,9 +124,9 @@ namespace MoreChemicalExpansions.main.machines
                     MachineHelper.Panel(Utils.Text("mce.pyrolyzing_furnace.control"), controlLayout, "control"))
                 .SetEfficiencyModule(false)
                 .SetPerformanceModule(false)
-                .SetQualityModule(false)
-                .RegisterRecipes(PyrolyzingFurnaceRecipes.pyrolyzePolyolefin)
-                .RegisterRecipes(PyrolyzingFurnaceRecipes.overheatPyrolyzePolyolefin);
+                .SetQualityModule(false);
+                //.RegisterRecipes(PyrolyzingFurnaceRecipes.pyrolyzePolyolefin)
+                //.RegisterRecipes(PyrolyzingFurnaceRecipes.overheatPyrolyzePolyolefin);
             furnaceReadout.SetValue(furnaceTemperature);
             temperatureHistory.Add((furnaceTemperature, feedTemperature));
         }

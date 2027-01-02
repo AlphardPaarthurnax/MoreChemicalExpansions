@@ -12,7 +12,7 @@ using MoreChemicalExpansions.core.machine;
 namespace MoreChemicalExpansions.main.machines.recipes
 {
     public static class PyrolyzingFurnaceRecipes
-    {
+    {/*
         public static readonly MachineRecipe pyrolyzePolyolefin = new MachineRecipe("mce_pyrolyze_polyolefin", 100, 0,
                 new[]
                 {
@@ -91,6 +91,6 @@ namespace MoreChemicalExpansions.main.machines.recipes
                 WaterFeatureHelper.UpdateWaterFeature(liquid, false);
                 SpriteHelper.UpdateWaterContainerSprite(liquid);
                 return true;
-            });
+            });*/
     }
 }

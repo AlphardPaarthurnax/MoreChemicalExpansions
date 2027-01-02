@@ -15,8 +15,6 @@ namespace MoreChemicalExpansions.core.machine
 {
     public class MachineRecipe : IEquatable<MachineRecipe>
     {
-        public enum MaterialKind { Item, Liquid, Gas, ERROR}
-        
         public string id { get; }
         public int priority { get; private set; }
         public int workload { get; private set; }
@@ -29,48 +27,18 @@ namespace MoreChemicalExpansions.core.machine
         private Func<int, float> qualityToProbability = quality => quality * 0.01f;
         
         public MachineRecipe(string id, int priority, int workload, 
-            (string slot, MaterialKind kind, string id, int amount, float probability)[] materials, 
-            (string slot, MaterialKind kind, string id, int amount, float probability)[] outcomes)
+            (string slot, int id, int amount, float probability)[] materials, 
+            (string slot, int id, int amount, float probability)[] outcomes)
         {
-            if (string.IsNullOrWhiteSpace(id) || workload < 0 || outcomes.Length == 0)
-                throw new ArgumentException("A recipe needs an ID, positive work and at least one outcome.");
+            if (string.IsNullOrWhiteSpace(id) || workload < 0  || materials == null || outcomes == null || outcomes.Length == 0)
+                throw new ArgumentException("Invalid Recipe");
 
             this.id = id;
             this.workload = workload;
             this.priority = priority;
-
-            foreach ((string slot, MaterialKind kind, string id, int amount, float probability) material in materials)
-            {
-                if (material.kind == MaterialKind.Item) {
-                    int itemId = ItemRegistry.getIndexfromItemId(material.id);
-                    if (itemId <= -1) throw new ArgumentException($"Recipe '{id}' cannot resolve {material.kind} ID '{material.id ?? "<null>"}' in slot '{material.slot}'.");
-                    this.materials.Add((material.slot, ItemRegistry.getUIDfromID(itemId), material.amount, material.probability));
-                } else if (material.kind == MaterialKind.Liquid) {
-                    int liquidId = ChemLiquid.GetIndexByLiquidId(material.id);
-                    if (liquidId < 0) throw new ArgumentException($"Recipe '{id}' cannot resolve {material.kind} ID '{material.id ?? "<null>"}' in slot '{material.slot}'.");
-                    this.materials.Add((material.slot, ChemLiquid.getUIDfromID(liquidId), material.amount, material.probability));
-                } else if (material.kind == MaterialKind.Gas) {
-                    int gasId = Gas.getIDfromStringId(material.id);
-                    if (gasId <= -1) throw new ArgumentException($"Recipe '{id}' cannot resolve {material.kind} ID '{material.id ?? "<null>"}' in slot '{material.slot}'.");
-                    this.materials.Add((material.slot, Gas.getUIDfromID(gasId), material.amount, material.probability));
-                }
-            }
-            foreach ((string slot, MaterialKind kind, string id, int amount, float probability) outcome in outcomes)
-            {
-                if (outcome.kind == MaterialKind.Item) {
-                    int itemId = ItemRegistry.getIndexfromItemId(outcome.id);
-                    if (itemId <= -1) throw new ArgumentException($"Recipe '{id}' cannot resolve {outcome.kind} ID '{outcome.id ?? "<null>"}' in slot '{outcome.slot}'.");
-                    this.outcomes.Add((outcome.slot, ItemRegistry.getUIDfromID(itemId), outcome.amount, outcome.probability));
-                } else if (outcome.kind == MaterialKind.Liquid) {
-                    int liquidId = ChemLiquid.GetIndexByLiquidId(outcome.id);
-                    if (liquidId < 0) throw new ArgumentException($"Recipe '{id}' cannot resolve {outcome.kind} ID '{outcome.id ?? "<null>"}' in slot '{outcome.slot}'.");
-                    this.outcomes.Add((outcome.slot, ChemLiquid.getUIDfromID(liquidId), outcome.amount, outcome.probability));
-                } else if (outcome.kind == MaterialKind.Gas) {
-                    int gasId = Gas.getIDfromStringId(outcome.id);
-                    if (gasId <= -1) throw new ArgumentException($"Recipe '{id}' cannot resolve {outcome.kind} ID '{outcome.id ?? "<null>"}' in slot '{outcome.slot}'.");
-                    this.outcomes.Add((outcome.slot, Gas.getUIDfromID(gasId), outcome.amount, outcome.probability));
-                }
-            }
+            
+            this.materials.AddRange(materials);
+            this.outcomes.AddRange(outcomes);
         }
         internal bool CanOutputItem(string slotId, int itemUid)
         {
@@ -120,30 +88,23 @@ namespace MoreChemicalExpansions.core.machine
 
             float qualityX = qualityToProbability(machine.GetEffectiveQuality(machine.machineItem));
             
-            pMaterials = new List<(string slot, int id, int amount)>();
-            pOutcomes =  new List<(string slot, int id, int amount)>();
+            pMaterials = new List<(string, int, int)>(materials.Count);
+            pOutcomes =  new List<(string, int, int)>(outcomes.Count);
             
-            foreach ((string slot, int id, int amount, float probability) material in materials)
+            foreach ((string slot, int id, int amount, float probability) x in materials)
             {
-                if (material.probability < 1.0f && Utils.GetMaterialKind(material.id) == MaterialKind.Item) {
-                    pMaterials.Add((material.slot, material.id, Utils.WeightRandom(material.probability, material.amount)));
-                } else if (material.probability < 1.0f && Utils.GetMaterialKind(material.id) != MaterialKind.Item) {
-                    pMaterials.Add((material.slot, material.id, Utils.SimRandom(material.probability, material.amount)));
-                } else {
-                    pMaterials.Add((material.slot, material.id, material.amount));
-                }
+                int pa;
+                if (x.probability >= 1f) pa = x.amount;
+                else pa = ItemRegistry.IsItem(x.id) ? Utils.WeightRandom(x.probability, x.amount) : Utils.SimRandom(x.probability, x.amount);
+                pMaterials.Add((x.slot, x.id, pa));
             }
-            foreach ((string slot, int id, int amount, float probability) outcome in outcomes)
+            foreach ((string slot, int id, int amount, float probability) x in outcomes)
             {
-                if (outcome.probability < 1.0f && Utils.GetMaterialKind(outcome.id) == MaterialKind.Item) {
-                    float probability = Math.Max(0f, Math.Min(1f, outcome.probability + qualityX));
-                    pOutcomes.Add((outcome.slot, outcome.id, Utils.WeightRandom(probability, outcome.amount)));
-                } else if (outcome.probability < 1.0f && Utils.GetMaterialKind(outcome.id) != MaterialKind.Item) {
-                    float probability = Math.Max(0f, Math.Min(1f, outcome.probability + qualityX));
-                    pOutcomes.Add((outcome.slot, outcome.id, Utils.SimRandom(probability, outcome.amount)));
-                } else {
-                    pOutcomes.Add((outcome.slot, outcome.id, outcome.amount));
-                }
+                int pa;
+                float p = Math.Max(0f, Math.Min(1f, x.probability + qualityX));
+                if (p >= 1f) pa = x.amount;
+                else pa = ItemRegistry.IsItem(x.id) ? Utils.WeightRandom(p, x.amount) : Utils.SimRandom(p, x.amount);
+                pOutcomes.Add((x.slot, x.id, pa));
             }
         }
         public bool Process(RecipeMachine machine)
@@ -166,123 +127,111 @@ namespace MoreChemicalExpansions.core.machine
             
             foreach ((string slot, int id, int amount) material in pMaterials)
             {
-                switch (Utils.GetMaterialKind(material.id))
+                if (!ItemRegistry.IsItem(material.id))
                 {
-                    case MaterialKind.Liquid:
-                        needLiquidSpace.TryGetValue(material.slot, out int spaceL);
-                        needLiquidSpace[material.slot] = spaceL - material.amount;
-                        break;
-                    case MaterialKind.Gas:
-                        needGasSpace.TryGetValue(material.slot, out int spaceG);
-                        needGasSpace[material.slot] = spaceG - material.amount;
-                        break;
-                    case MaterialKind.Item:
-                        // 移动消耗
-                        GameGridInventory itemSlot = machine.getItemSlot(material.slot);
-                        if (!tempItemSpace.TryGetValue(material.slot, out GameGridInventory spaceI))
-                        {
-                            GameGridInventory tempSlot = new GameGridInventory(itemSlot.inventoryShape.width + 1, itemSlot.inventoryShape.height + 1);
-                            tempItemSpace.Add(material.slot,tempSlot);
-                        }
-                        spaceI = tempItemSpace[material.slot];
+                    Dictionary<string, int> space = Materials.IsGas(material.id) ? needGasSpace : needLiquidSpace;
+                    space.TryGetValue(material.slot, out int old);
+                    space[material.slot] = old - material.amount;
+                    continue;
+                }
+                // 物品移动
+                GameGridInventory itemSlot = machine.getItemSlot(material.slot);
+                if (!tempItemSpace.TryGetValue(material.slot, out GameGridInventory spaceI))
+                {
+                    GameGridInventory tempSlot = new GameGridInventory(itemSlot.inventoryShape.width + 1, itemSlot.inventoryShape.height + 1);
+                    tempItemSpace.Add(material.slot,tempSlot);
+                }
+                spaceI = tempItemSpace[material.slot];
                         
-                        int amount = material.amount;
-                        foreach (GameItem item in itemSlot.childItems.ToArray())
+                int amount = material.amount;
+                foreach (GameItem item in itemSlot.childItems.ToArray())
+                {
+                    if (ItemRegistry.getIndexfromItemId(item.identifier) != -1 &&
+                        ItemRegistry.getUIDfromID(ItemRegistry.getIndexfromItemId(item.identifier)) == material.id)
+                    {
+                        while (amount > 0 && item.parentInventory == itemSlot && item.unitCount > 0)
                         {
-                            if (ItemRegistry.getIndexfromItemId(item.identifier) != -1 &&
-                                ItemRegistry.getUIDfromID(ItemRegistry.getIndexfromItemId(item.identifier)) == material.id)
-                            {
-                                while (amount > 0 && item.parentInventory == itemSlot && item.unitCount > 0)
-                                {
-                                    SlotMarker marker = spaceI.TryFindOneValidInventorySlot(item);
-                                    if (marker == null) break;
+                            SlotMarker marker = spaceI.TryFindOneValidInventorySlot(item);
+                            if (marker == null) break;
 
-                                    int moved = marker.TryAcceptOnce(Math.Min(amount, item.unitCount));
-                                    if (moved <= 0) break;
+                            int moved = marker.TryAcceptOnce(Math.Min(amount, item.unitCount));
+                            if (moved <= 0) break;
 
-                                    amount -= moved;
-                                }
-                            }
+                            amount -= moved;
                         }
-                        break;
+                    }
                 }
             }
             foreach ((string slot, int id, int amount) outcome in pOutcomes)
             {
-                switch (Utils.GetMaterialKind(outcome.id))
+                if (!ItemRegistry.IsItem(outcome.id))
                 {
-                    case MaterialKind.Liquid:
-                        needLiquidSpace.TryGetValue(outcome.slot, out int spaceL);
-                        needLiquidSpace[outcome.slot] = spaceL + outcome.amount;
+                    Dictionary<string, int> space = Materials.IsGas(outcome.id) ? needGasSpace : needLiquidSpace;
+                    space.TryGetValue(outcome.slot, out int old);
+                    space[outcome.slot] = old + outcome.amount;
+                    continue;
+                }
+                // 物品产出
+                GameGridInventory itemSlot = machine.getItemSlot(outcome.slot);
+                int amount = outcome.amount;
+                while (amount > 0)
+                {
+                    GameItem item = ItemRegistry.getGameItemfromID(ItemRegistry.getIDfromUID(outcome.id));
+                    
+                    item.SetUnitCount(amount);
+                    SlotMarker marker = itemSlot.TryFindOneValidInventorySlot(item);
+                    if (marker != null)
+                    {
+                        item.SetUnitCount(Math.Min(amount, marker.numTransfer));
+                        GameItem target = marker.targetItem;
+                        int oldCount = target?.unitCount ?? 0;
+                        int moved = marker.TryAcceptOnce(amount);
+                        amount -= moved;
+                        if (moved <= 0) {
+                            item.Destroy();
+                            break;
+                        }
+                        if (target == null) {
+                            newItems.Add(marker.item);
+                        } else {
+                            if (!newItems.Contains(target) && !originalStackCounts.ContainsKey(target))
+                                originalStackCounts.Add(target, oldCount);
+                            item.Destroy();
+                        }
+                    } else {
+                        item.Destroy();
                         break;
-                    case MaterialKind.Gas:
-                        needGasSpace.TryGetValue(outcome.slot, out int spaceG);
-                        needGasSpace[outcome.slot] = spaceG + outcome.amount;
-                        break;
-                    case MaterialKind.Item:
-                        // 添加产出
-                        GameGridInventory itemSlot = machine.getItemSlot(outcome.slot);
-                        int amount = outcome.amount;
-                        while (amount > 0)
+                    }
+                }
+                if (amount > 0)
+                {
+                    foreach (GameItem item in newItems)
+                    {
+                        item.parentInventory?.Expel(item);
+                        item.Destroy();
+                    }
+                    foreach (KeyValuePair<GameItem, int> stack in originalStackCounts)
+                    {
+                        stack.Key.SetUnitCount(stack.Value);
+                    }
+                    foreach (KeyValuePair<string, GameGridInventory> inventory in tempItemSpace)
+                    {
+                        GameGridInventory originalSlot = machine.getItemSlot(inventory.Key);
+                        foreach (GameItem item in inventory.Value.childItems.ToArray())
                         {
-                            GameItem item = ItemRegistry.getGameItemfromID(ItemRegistry.getIDfromUID(outcome.id));
-                            
-                            item.SetUnitCount(amount);
-                            SlotMarker marker = itemSlot.TryFindOneValidInventorySlot(item);
-                            if (marker != null)
+                            while (item.parentInventory == inventory.Value && item.unitCount > 0)
                             {
-                                item.SetUnitCount(Math.Min(amount, marker.numTransfer));
-                                GameItem target = marker.targetItem;
-                                int oldCount = target?.unitCount ?? 0;
-                                int moved = marker.TryAcceptOnce(amount);
-                                amount -= moved;
-                                if (moved <= 0) {
-                                    item.Destroy();
+                                SlotMarker marker = originalSlot.TryFindOneValidInventorySlot(item);
+                                if (marker == null || marker.inventory != originalSlot || marker.TryAcceptOnce(item.unitCount) <= 0)
+                                {
+                                    UnityEngine.Debug.LogError($"Could not return '{item.identifier}' to machine slot '{inventory.Key}'.");
                                     break;
                                 }
-                                if (target == null) {
-                                    newItems.Add(marker.item);
-                                } else {
-                                    if (!newItems.Contains(target) && !originalStackCounts.ContainsKey(target))
-                                        originalStackCounts.Add(target, oldCount);
-                                    item.Destroy();
-                                }
-                            } else {
-                                item.Destroy();
-                                break;
                             }
                         }
-                        if (amount > 0)
-                        {
-                            foreach (GameItem item in newItems)
-                            {
-                                item.parentInventory?.Expel(item);
-                                item.Destroy();
-                            }
-                            foreach (KeyValuePair<GameItem, int> stack in originalStackCounts)
-                            {
-                                stack.Key.SetUnitCount(stack.Value);
-                            }
-                            foreach (KeyValuePair<string, GameGridInventory> inventory in tempItemSpace)
-                            {
-                                GameGridInventory originalSlot = machine.getItemSlot(inventory.Key);
-                                foreach (GameItem item in inventory.Value.childItems.ToArray())
-                                {
-                                    while (item.parentInventory == inventory.Value && item.unitCount > 0)
-                                    {
-                                        SlotMarker marker = originalSlot.TryFindOneValidInventorySlot(item);
-                                        if (marker == null || marker.inventory != originalSlot || marker.TryAcceptOnce(item.unitCount) <= 0)
-                                        {
-                                            UnityEngine.Debug.LogError($"Could not return '{item.identifier}' to machine slot '{inventory.Key}'.");
-                                            break;
-                                        }
-                                    }
-                                }
-                                if (inventory.Value.childItems.Count == 0) UnityEngine.Object.Destroy(inventory.Value.handler.gameObject);
-                            }
-                            return false;
-                        }
-                        break;
+                        if (inventory.Value.childItems.Count == 0) UnityEngine.Object.Destroy(inventory.Value.handler.gameObject);
+                    }
+                    return false;
                 }
             }
             // 流体气体空间
@@ -359,41 +308,39 @@ namespace MoreChemicalExpansions.core.machine
             // 流体气体修改
             foreach ((string slot, int id, int amount) material in pMaterials)
             {
-                if (Utils.GetMaterialKind(material.id) == MaterialKind.Liquid)
+                // 气体
+                if (Materials.IsGas(material.id))
                 {
-                    GameItem container = machine.getLiquidSlot(material.slot).childItem;
-                    Liquid liquid = ChemLiquid.getLiquidfromID(ChemLiquid.getIDfromUID(material.id));
-                    int amount = container.GetTagReadonly(liquid.currentPart).GetInt() - material.amount;
-                    container.ModifyTag(liquid.currentPart, tag => tag.Enable().SetInt(amount));
-                    WaterFeatureHelper.UpdateWaterFeature(container, false);
-                    SpriteHelper.UpdateWaterContainerSprite(container);
-                } 
-                else if (Utils.GetMaterialKind(material.id) == MaterialKind.Gas)
-                {
-                    GameItem container = machine.getGasSlot(material.slot).childItem;
-                    Gas gas = Gas.getGasfromID(Gas.getIDfromUID(material.id));
-                    int amount = GasStorage.GetAmount(container, gas.id) - material.amount;
-                    GasStorage.SetAmount(container, gas.id, amount);
+                    GameItem tank = machine.getGasSlot(material.slot).childItem;
+                    int amount = GasStorage.GetAmount(tank, material.id);
+                    GasStorage.SetAmount(tank, material.id, amount - material.amount);
+                    continue;
                 }
+                // 固液
+                Material m = Materials.GetMaterial(material.id);
+                Liquid phase = Materials.IsSolid(material.id) ? m.solid : m.liquid;
+                GameItem container = machine.getLiquidSlot(material.slot).childItem;
+                container.ModifyTag(phase.currentPart, tag => tag.Enable().SetInt(container.ReadTagInt(phase.currentPart) - material.amount));
+                WaterFeatureHelper.UpdateWaterFeature(container, false);
+                SpriteHelper.UpdateWaterContainerSprite(container);
             }
             foreach ((string slot, int id, int amount) outcome in pOutcomes)
             {
-                if (Utils.GetMaterialKind(outcome.id) == MaterialKind.Liquid)
+                // 气体
+                if (Materials.IsGas(outcome.id))
                 {
-                    GameItem container = machine.getLiquidSlot(outcome.slot).childItem;
-                    Liquid liquid = ChemLiquid.getLiquidfromID(ChemLiquid.getIDfromUID(outcome.id));
-                    int amount = container.GetTagReadonly(liquid.currentPart).GetInt() + outcome.amount;
-                    container.ModifyTag(liquid.currentPart, tag => tag.Enable().SetInt(amount));
-                    WaterFeatureHelper.UpdateWaterFeature(container, false);
-                    SpriteHelper.UpdateWaterContainerSprite(container);
-                } 
-                else if (Utils.GetMaterialKind(outcome.id) == MaterialKind.Gas)
-                {
-                    GameItem container = machine.getGasSlot(outcome.slot).childItem;
-                    Gas gas = Gas.getGasfromID(Gas.getIDfromUID(outcome.id));
-                    int amount = GasStorage.GetAmount(container, gas.id) + outcome.amount;
-                    GasStorage.SetAmount(container, gas.id, amount);
+                    GameItem tank = machine.getGasSlot(outcome.slot).childItem;
+                    int amount = GasStorage.GetAmount(tank, outcome.id);
+                    GasStorage.SetAmount(tank, outcome.id, amount + outcome.amount);
+                    continue;
                 }
+                // 固液
+                Material m = Materials.GetMaterial(outcome.id);
+                Liquid phase = Materials.IsSolid(outcome.id) ? m.solid : m.liquid;
+                GameItem container = machine.getLiquidSlot(outcome.slot).childItem;
+                container.ModifyTag(phase.currentPart, tag => tag.Enable().SetInt(container.ReadTagInt(phase.currentPart) + outcome.amount));
+                WaterFeatureHelper.UpdateWaterFeature(container, false);
+                SpriteHelper.UpdateWaterContainerSprite(container);
             }
             // 释放空间
             foreach (GameGridInventory tempSlot in tempItemSpace.Values)

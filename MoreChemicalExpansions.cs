@@ -1,3 +1,4 @@
+using MoreChemicalExpansions.core;
 using MoreChemicalExpansions.core.chem;
 using MoreChemicalExpansions.core.gas;
 using MoreChemicalExpansions.core.items;
@@ -19,7 +20,7 @@ namespace MoreChemicalExpansions
             Event.OnEnable();
             
             ModHook.OnModAssetsLoaded += OnModAssetsLoaded;
-            if (ItemRegistry.Offset == 0) ModHook.OnLootTablesLoaded += OnLootTablesLoaded;
+            ModHook.OnLootTablesLoaded += OnLootTablesLoaded;
             ModHook.OnCreateTooltipLate += GasTooltip.Append;
         }
 
@@ -55,11 +56,22 @@ namespace MoreChemicalExpansions
         }
         private void TryRegisterMaterialIds()
         {
-            if (!itemDirectoriesReady || !modAssetsLoaded || ItemRegistry.Offset != 0) return;
+            if (!itemDirectoriesReady || !modAssetsLoaded || ChemRecipeMatch.Ready) return;
+
+            // 注册所有材料
+            if (!Materials.Locked)
+            {
+                Event.OnMaterialsRegister();
+                Materials.Lock();
+            }
+
+            ItemRegistry.Offset = Materials.MaxId + 1;
+            ItemRegistry.RegisterAllItems();
 
             ChemRecipe.RegisterVanillaRecipes();
             Event.OnChemRecipeRegister();
-            ItemRegistry.RegisterAllItems();
+
+            ChemRecipeMatch.Ready = true;
             ModHook.OnLootTablesLoaded -= OnLootTablesLoaded;
         }
     }

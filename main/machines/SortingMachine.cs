@@ -57,6 +57,7 @@ namespace MoreChemicalExpansions.main.machines
                     {
                         Utils.Text("mce.sorting_machine.tooltip.quality.text", basis, percent, current)
                     })
+                /*
                 .RegisterRecipes(new MachineRecipe("mce_sort_junk",0,3,
                     new[] {
                         ("item_input", MachineRecipe.MaterialKind.Item, "junk", 1, 1.1f)
@@ -64,7 +65,7 @@ namespace MoreChemicalExpansions.main.machines
                     new[] { 
                         ("item_output", MachineRecipe.MaterialKind.Item, "MCE_RubbishPlastic", 1, 0.5f), 
                         ("item_output", MachineRecipe.MaterialKind.Item, "MCE_CIRubbishPlastic", 1, 0.5f)
-                }));
+                }))*/;
         }
         internal static GameItem Create()
         {

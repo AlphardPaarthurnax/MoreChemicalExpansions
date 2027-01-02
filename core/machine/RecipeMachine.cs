@@ -279,14 +279,14 @@ namespace MoreChemicalExpansions.core.machine
 
                     foreach (KeyValuePair<string, TagState> part in item.modifiedState.dict)
                     {
-                        int liquidIndex = ChemLiquid.GetIndexByCurrentPart(part.Key);
-                        if (liquidIndex < 0) continue;
+                        int id = Materials.GetId(part.Key);
+                        if (!Materials.IsLiquid(id) && !Materials.IsSolid(id)) continue;
 
                         int amount = part.Value.GetInt();
                         if (amount <= 0) continue;
 
-                        inventory.TryGetValue(ChemLiquid.getUIDfromID(liquidIndex), out int total);
-                        inventory[ChemLiquid.getUIDfromID(liquidIndex)] = total + amount;
+                        inventory.TryGetValue(id, out int total);
+                        inventory[id] = total + amount;
                     }
                 }
             }
@@ -305,12 +305,10 @@ namespace MoreChemicalExpansions.core.machine
                 {
                     if (item == null) continue;
 
-                    foreach ((string Id, int Amount) gas in GasStorage.GetContents(item))
+                    foreach ((int Id, int Amount) gas in GasStorage.GetContents(item))
                     {
-                        int id = Gas.getIDfromStringId(gas.Id);
-                        if (id == -1) continue;
-                        inventory.TryGetValue(Gas.getUIDfromID(id), out int total);
-                        inventory[Gas.getUIDfromID(id)] = total + gas.Amount;
+                        inventory.TryGetValue(gas.Id, out int total);
+                        inventory[gas.Id] = total + gas.Amount;
                     }
                 }
             }
