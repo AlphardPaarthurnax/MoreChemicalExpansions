@@ -57,13 +57,9 @@ namespace MoreChemicalExpansions
         {
             if (!itemDirectoriesReady || !modAssetsLoaded || ItemRegistry.Offset != 0) return;
 
-            ChemLiquid.RegisterAllLiquidBit();
             ChemRecipe.RegisterVanillaRecipes();
             Event.OnChemRecipeRegister();
-            Gas.endRegisterPhase();
-            ChemLiquid.Offset = Gas.GasCount + 1;
             ItemRegistry.RegisterAllItems();
-            ItemRegistry.Offset = ChemLiquid.Offset + ChemLiquid.LiquidCount;
             ModHook.OnLootTablesLoaded -= OnLootTablesLoaded;
         }
     }

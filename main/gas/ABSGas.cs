@@ -14,6 +14,7 @@ namespace MoreChemicalExpansions.main.gas
     {
         internal static void RegisterGases()
         {
+            /*
             // 甲烷
             Gas.RegisterGas(new Gas(
                 "mce_methane",
@@ -26,7 +27,7 @@ namespace MoreChemicalExpansions.main.gas
                 "mce_hydrogen",
                 "#0000B5",
                 () => Utils.Text("mce.hydrogen.name")
-            ));
+            ));*/
         }
     }
 }

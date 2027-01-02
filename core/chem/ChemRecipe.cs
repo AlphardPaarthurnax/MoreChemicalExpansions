@@ -13,15 +13,21 @@ namespace MoreChemicalExpansions.core.chem
 {
     public static class ChemRecipe
     {
-        /** 单容器内温度反应配方集 */
         public static readonly List<BaseRecipe> recipes = new List<BaseRecipe>();
-        
+        private static bool registered;
+
+        /** 注册普通配方 */
         public static void Register(BaseRecipe recipe)
         {
-            if (recipe == null || recipes.Contains(recipe)) return;
-
+            if (recipe == null || recipes.Contains(recipe))
+                return;
             int index = recipes.FindIndex(existing => existing.priority > recipe.priority);
             recipes.Insert(index < 0 ? recipes.Count : index, recipe);
+        }
+        /** 注册原版反应 */
+        public static void RegisterVanilla(int priority, Func<GameItem, int> handler)
+        {
+            Register(new BaseRecipe(priority, Array.Empty<string>(), item => { handler(item); }));
         }
 
         public static void RegisterVanillaRecipes()

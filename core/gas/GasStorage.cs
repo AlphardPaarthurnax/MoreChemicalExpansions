@@ -14,11 +14,8 @@ namespace MoreChemicalExpansions.core.gas
     public static class GasStorage
     {
         private const string CapacityTag = "MCE_GAS_CAPACITY";
-        private const string GasTagPrefix = "MCE_GAS_AMOUNT_";
         /** 通知AdvancedUi */
         internal static event Action<GameItem> Changed;
-        /** 是气体标签 */
-        private static bool IsGasTag(string tag) => tag.StartsWith(GasTagPrefix, StringComparison.Ordinal);
         /** 是气体容器 */
         public static bool IsContainer(GameItem item) => GetCapacity(item) > 0;
         /** 获取容器大小 */
@@ -39,22 +36,22 @@ namespace MoreChemicalExpansions.core.gas
             Changed?.Invoke(item);
         }
         /** 获取单种气体体积 */
-        public static int GetAmount(GameItem item, string gasId)
+        public static int GetAmount(GameItem item, int id)
         {
-            string tag = Gas.GetAmountTagFromId(gasId);
-            return tag == null ? 0 : GetTagAmount(item, tag);
+            if (!Materials.IsGas(id)) return 0;
+            return GetTagAmount(item, Materials.GetMaterial(id).gas.tag);
         }
         /** 获取剩余空间 */
         public static int GetFreeCapacity(GameItem item) => GetCapacity(item) - GetTotal(item);
-        /** 获取内容物 气体id 数量*/
-        internal static IEnumerable<(string Id, int Amount)> GetContents(GameItem item)
+        /** 枚举气体 */
+        internal static IEnumerable<(int Id, int Amount)> GetContents(GameItem item)
         {
             foreach (KeyValuePair<string, TagState> entry in item.state.dict)
             {
-                if (!IsGasTag(entry.Key)) continue;
+                int id = Materials.GetId(entry.Key);
+                if (!Materials.IsGas(id)) continue;
                 int amount = entry.Value.GetInt();
-                if (amount > 0)
-                    yield return (entry.Key.Substring(GasTagPrefix.Length), amount);
+                if (amount > 0) yield return (id, amount);
             }
         }
         /** 容器内气体总量 */
@@ -63,8 +60,8 @@ namespace MoreChemicalExpansions.core.gas
             int total = 0;
             foreach (KeyValuePair<string, TagState> entry in item.state.dict)
             {
-                if (IsGasTag(entry.Key))
-                    total += entry.Value.GetInt();
+                if (!Materials.IsGas(Materials.GetId(entry.Key))) continue;
+                total += entry.Value.GetInt();
             }
             return total;
         }
@@ -74,21 +71,15 @@ namespace MoreChemicalExpansions.core.gas
         private static void SetTagAmount(GameItem item, string tag, int amount) => item.ModifyTag(tag, state => state.Enable().SetInt(amount), true);
         
         /** 设置气体体积 */
-        public static void SetAmount(GameItem item, string gasId, int amount)
+        public static void SetAmount(GameItem item, int id, int amount)
         {
-            if (!IsContainer(item) || amount < 0)
-                throw new ArgumentOutOfRangeException(nameof(amount));
-
-            string tag = Gas.GetAmountTagFromId(gasId) ??
-                         throw new ArgumentException("The gas must be registered.", nameof(gasId));
-            if (amount - GetTagAmount(item, tag) > GetFreeCapacity(item))
-                throw new ArgumentOutOfRangeException(nameof(amount));
-
+            if (!Materials.IsGas(id) || !IsContainer(item) || amount < 0) return;
+            string tag = Materials.GetMaterial(id).gas.tag;
+            if (amount - GetTagAmount(item, tag) > GetFreeCapacity(item)) return;
             SetTagAmount(item, tag, amount);
             RefreshContentsSprite(item);
             Changed?.Invoke(item);
         }
-
         private static void RefreshContentsSprite(GameItem item)
         {
             if (item is GameItemElement element && item.getItemSpriteModifierForItemFunc != null)
@@ -106,7 +97,7 @@ namespace MoreChemicalExpansions.core.gas
         /** 转移气体 */
         private static void Transfer(GameItem source, GameItem target)
         {
-            (string Id, int Amount)[] parts = GetContents(source).ToArray();
+            (int Id, int Amount)[] parts = GetContents(source).ToArray();
             int[] amounts = parts.Select(part => part.Amount).ToArray();
             
             int trans = Math.Min(amounts.Sum(), GetFreeCapacity(target));
@@ -117,8 +108,8 @@ namespace MoreChemicalExpansions.core.gas
             {
                 if (moved[i] == 0) continue;
 
-                (string Id, int Amount) part = parts[i];
-                string tag = GasTagPrefix + part.Id;
+                (int Id, int Amount) part = parts[i];
+                string tag = Materials.GetMaterial(part.Id).gas.tag;
                 SetTagAmount(source, tag, part.Amount - moved[i]);
                 SetTagAmount(target, tag, GetTagAmount(target, tag) + moved[i]);
             }

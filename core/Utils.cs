@@ -52,14 +52,6 @@ namespace MoreChemicalExpansions.core
             float probabilityFactor = randomFactor * 0.1f * probability + probability;
             return (int)Math.Floor(amount * probabilityFactor);
         }
-        public static MachineRecipe.MaterialKind GetMaterialKind(int uid)
-        {
-            if (uid > 0 && uid < ChemLiquid.Offset) return MachineRecipe.MaterialKind.Gas;
-            if (uid >= ChemLiquid.Offset && uid < ItemRegistry.Offset) return MachineRecipe.MaterialKind.Liquid;
-            if (uid >= ItemRegistry.Offset) return MachineRecipe.MaterialKind.Item;
-            return MachineRecipe.MaterialKind.ERROR;
-        }
-
         public static int[] RandomNSection(int n, int amount)
         {
             if (n == 1) return new[] { amount };
@@ -90,24 +82,5 @@ namespace MoreChemicalExpansions.core
         public static bool IsModule(GameItem item) => item.IsTag("MODULE_TAG") || item.IsTag("MODULE_TYPE_UNIVERSAL");
         public static bool IsLiquidContainer(GameItem item) => item.IsTag("LIQUID_CONTAINER_TAG");
         public static bool CanUseMaterialSlot(GameItem item) => GeneralHelper.IsItemOwned(item) && !IsBattery(item) && !IsModule(item);
-        /** 干湿判定 */
-        public static bool IsWet(GameItem container)
-        {
-            int volume = 0;
-
-            for (int index = 0; index < ChemLiquid.LiquidCount; index++)
-            {
-                if (!ChemLiquid.IsWetLiquid(index)) continue;
-
-                string part = ChemLiquid.GetLiquidById(index).currentPart;
-
-                if (container.modifiedState.dict.TryGetValue(part, out TagState tag))
-                    volume += tag.GetInt();
-
-                if (volume > 100) return true;
-            }
-
-            return false;
-        }
     }
 }

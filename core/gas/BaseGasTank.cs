@@ -77,12 +77,10 @@ namespace MoreChemicalExpansions.core.gas
             int volume = 0;
             int coloredVolume = 0;
             Color color = Color.clear;
-            foreach ((string Id, int Amount) part in GasStorage.GetContents(item))
+            foreach ((int Id, int Amount) part in GasStorage.GetContents(item))
             {
                 volume += part.Amount;
-                string hex = Gas.GetGasFromId(part.Id)?.color;
-                if (hex == null || !ColorUtility.TryParseHtmlString(hex, out Color partColor)) continue;
-
+                ColorUtility.TryParseHtmlString(Materials.GetMaterial(part.Id).gas.color, out Color partColor);
                 color += partColor * part.Amount;
                 coloredVolume += part.Amount;
             }

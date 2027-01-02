@@ -13,7 +13,7 @@ namespace MoreChemicalExpansions.main.liquids
     public class ABSLiquids
     {
         internal static void RegisterLiquids()
-        {
+        {/*
             // 含氯化学污染物
             ChemLiquid.RegisterLiquid(new Liquid { 
                 identifier = "mce_cl_chemical_contaminant",
@@ -61,7 +61,7 @@ namespace MoreChemicalExpansions.main.liquids
                 identifier = "mce_polyaromatic_hydrocarbon",
                 displayName = Utils.Text("mce.polyaromatic_hydrocarbon.name"),
                 particleSize = 5
-            }, "FCD85B", 2);
+            }, "FCD85B", 2);*/
         }
     }
 }

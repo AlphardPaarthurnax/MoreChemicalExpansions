@@ -19,7 +19,6 @@ namespace MoreChemicalExpansions.core.gas
     {
         private const string AdvancedUiId = "tinyblack.advancedui.prototype";
         private const string ContentsId = Utils.ModId + ".gas";
-        private const string GasPartPrefix = ContentsId + ":";
         private static NativeContents provider;
 
         /** AdvancedUI状态 */
@@ -52,16 +51,18 @@ namespace MoreChemicalExpansions.core.gas
 
         private static void ApplyComponentColor(string __0, ref string __result)
         {
-            if (__0 == null) return;
-
-            if (__0.StartsWith(GasPartPrefix, StringComparison.Ordinal))
+            int id = Materials.GetId(__0);
+            if (id == 0) return;
+            
+            Material material = Materials.GetMaterial(id);
+            if (Materials.IsGas(id))
             {
-                __result = Gas.GetGasFromId(__0.Substring(GasPartPrefix.Length))?.color ?? __result;
+                __result = material.gas.color;
                 return;
             }
 
-            string liquidColor = ChemLiquid.GetRegisteredColor(__0);
-            if (liquidColor != null) __result = "#" + liquidColor;
+            string color = Materials.IsSolid(id) ? material.solid.color : material.liquid.color;
+            __result = "#" + color;
         }
 
         private sealed class NativeContents : IDisposable
@@ -123,11 +124,12 @@ namespace MoreChemicalExpansions.core.gas
                 int capacity = GasStorage.GetCapacity(item); // 总容量
                 if (capacity <= 0 || data == null) return false;
 
-                (string Id, int Amount)[] parts = GasStorage.GetContents(item).ToArray(); // 成分量
+                (int Id, int Amount)[] parts = GasStorage.GetContents(item).ToArray(); // 成分量
                 double total = parts.Sum(part => (double)part.Amount); // 总成分量
                 
-                string contents = parts.Length == 1 ? Gas.GetGasName(parts[0].Id) : Utils.Text(
-                    parts.Length == 0 ? "gas_contents_empty" : "gas_contents_mixture"); // 名称设定
+                string contents = parts.Length == 1 
+                    ? Materials.GetMaterial(parts[0].Id).gas.getDisplayName()
+                    : Utils.Text(parts.Length == 0 ? "gas_contents_empty" : "gas_contents_mixture");
 
                 // 绘制
                 object entry = createEntry.Invoke(null); // 创建记录
@@ -144,11 +146,12 @@ namespace MoreChemicalExpansions.core.gas
 
                 // 遍历显示成分
                 IList componentRows = (IList)entryFields["parts"].GetValue(entry);
-                foreach ((string Id, int Amount) part in parts)
+                foreach ((int Id, int Amount) part in parts)
                 {
+                    Gas gas = Materials.GetMaterial(part.Id).gas;
                     object row = createPart.Invoke(null);// 创建行
-                    partFields["id"].SetValue(row, GasPartPrefix + part.Id);
-                    partFields["name"].SetValue(row, Gas.GetGasName(part.Id));
+                    partFields["id"].SetValue(row, gas.tag);
+                    partFields["name"].SetValue(row, gas.getDisplayName());
                     partFields["amount"].SetValue(row, part.Amount / 1_000d);
                     partFields["percent"].SetValue(row, part.Amount / total * 100d);
                     componentRows.Add(row);
