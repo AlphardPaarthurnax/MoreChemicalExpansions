@@ -13,26 +13,19 @@ namespace MoreChemicalExpansions.core.chem
 {
     public static class ChemRecipe
     {
-        public static readonly List<BaseRecipe> recipes = new List<BaseRecipe>();
-        private static bool registered;
-
-        /** 注册普通配方 */
+        internal static readonly List<BaseRecipe> recipes = new List<BaseRecipe>();
+        
         public static void Register(BaseRecipe recipe)
         {
-            if (recipe == null || recipes.Contains(recipe))
-                return;
-            int index = recipes.FindIndex(existing => existing.priority > recipe.priority);
-            recipes.Insert(index < 0 ? recipes.Count : index, recipe);
+            if (recipes.Contains(recipe)) return;
+            int i = recipes.FindIndex(r => r.priority > recipe.priority);
+            recipes.Insert(i < 0 ? recipes.Count : i, recipe);
         }
-        /** 注册原版反应 */
-        public static void RegisterVanilla(int priority, Func<GameItem, int> handler)
-        {
-            Register(new BaseRecipe(priority, Array.Empty<string>(), item => { handler(item); }));
-        }
-
+        
+/*
         public static void RegisterVanillaRecipes()
         {
-            // 
+            //
             Register(microbeHeat);
             Register(microbeAlcohol);
             Register(organicWasteHeat);
@@ -55,8 +48,8 @@ namespace MoreChemicalExpansions.core.chem
             Register(methylolHeatReaction);
             Register(chlorineReaction);
             Register(boilingReaction);
-            
-            // 
+
+            //
             Register(catalyticCultureHeat);
             Register(plantMatterCharring);
             Register(starchCharring);
@@ -92,7 +85,7 @@ namespace MoreChemicalExpansions.core.chem
                 int microbes = container.modifiedState.dict[Liquid.GetCurrentPartFromId("microbe")].GetInt();
                 container.ModifyTag(Liquid.GetCurrentPartFromId("microbe"), state => state.Enable().SetInt(microbes - Math.Min(microbes, alcohol)), true);
             });
-        
+
         private static readonly BaseRecipe catalyticCultureHeat = new BaseRecipe(250,
             new[] { "catalytic_culture" },
             new[] { "catalytic_culture" },
@@ -100,7 +93,7 @@ namespace MoreChemicalExpansions.core.chem
             {
                 double temp = container.modifiedState.GetTag("CONTAINER_TEMP_TAG").GetDouble();
                 if (temp < 70) return;
-                
+
                 string part = Liquid.GetCurrentPartFromId("catalytic_culture");
                 int culture = container.modifiedState.dict[part].GetInt();
                 int remaining = temp >= 100 ? 0 : (int)(culture * 0.8);
@@ -302,7 +295,7 @@ namespace MoreChemicalExpansions.core.chem
                 int currentPlantMatter = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("plant_matter")).GetInt();
                 container.ModifyTag(Liquid.GetCurrentPartFromId("plant_matter"), state => state.Enable().SetInt(currentPlantMatter + (degraded)), true);
             });
-        
+
         private static readonly BaseRecipe plantMatterCharring = new BaseRecipe(1210,
             new[] { "plant_matter" },
             VCECompat.IsActive ? new[] { "plant_matter", "char", VCECompat.AceticAcidId } : new[] { "plant_matter", "char" },
@@ -323,7 +316,7 @@ namespace MoreChemicalExpansions.core.chem
                     int current = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId(VCECompat.AceticAcidId)).GetInt();
                     container.ModifyTag(Liquid.GetCurrentPartFromId(VCECompat.AceticAcidId), state => state.Enable().SetInt(current + acetic), true);
                 }
-                
+
                 container.ModifyTag(Liquid.GetCurrentPartFromId("plant_matter"), state => state.Enable().SetInt(plantMatter - processed), true);
                 int charcoal = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("char")).GetInt();
                 container.ModifyTag(Liquid.GetCurrentPartFromId("char"), state => state.Enable().SetInt(charcoal + produced), true);
@@ -360,7 +353,7 @@ namespace MoreChemicalExpansions.core.chem
                 int charcoal = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("char")).GetInt();
                 container.ModifyTag(Liquid.GetCurrentPartFromId("char"), state => state.Enable().SetInt(charcoal + produced), true);
             });
-        
+
         private static readonly BaseRecipe charAshing = new BaseRecipe(1220,
             new[] { "char" },
             new[] { "char", "mineral" },
@@ -379,7 +372,7 @@ namespace MoreChemicalExpansions.core.chem
                 container.ModifyTag(charPart, state => state.Enable().SetInt(charcoal - burned), true);
                 container.ModifyTag(mineralPart, state => state.Enable().SetInt(mineral + ash), true);
             });
-        
+
         private static readonly BaseRecipe saltpeterReaction = new BaseRecipe(1230,
             new[] { "organic_waste", "mineral", "catalytic_culture" },
             new[] { "organic_waste", "mineral", "saltpeter", "debris" },
@@ -417,23 +410,23 @@ namespace MoreChemicalExpansions.core.chem
                 int saltpeter = container.modifiedState.GetTag(Liquid.GetCurrentPartFromId("saltpeter")).GetInt();
                 int char_ = container.modifiedState.dict[Liquid.GetCurrentPartFromId("char")].GetInt();
                 int black_powder = container.modifiedState.dict[Liquid.GetCurrentPartFromId("black_powder")].GetInt();
-                
+
                 int available = Math.Min(saltpeter / 15, Math.Min(char_ / 3, sulfur / 2));
                 if (available <= 0) return;
-                
+
                 int processed = Math.Min(available, Math.Max(50, (int)Math.Round(available * 0.2)));
-                
+
                 int saltpeterUsed = processed * 15;
                 int charUsed = processed * 3;
                 int sulfurUsed = processed * 2;
                 int produced = saltpeterUsed + charUsed + sulfurUsed;
-                
+
                 container.ModifyTag(Liquid.GetCurrentPartFromId("sulfur"), state => state.Enable().SetInt(sulfur - sulfurUsed), true);
                 container.ModifyTag(Liquid.GetCurrentPartFromId("saltpeter"), state => state.Enable().SetInt(saltpeter - saltpeterUsed), true);
                 container.ModifyTag(Liquid.GetCurrentPartFromId("char"), state => state.Enable().SetInt(char_ - charUsed), true);
                 container.ModifyTag(Liquid.GetCurrentPartFromId("black_powder"), state => state.Enable().SetInt(black_powder + produced), true);
             });
-        
+
         private static readonly BaseRecipe organicWasteMineralization = new BaseRecipe(1300,
             new[] { "organic_waste" },
             new[] { "organic_waste", "mineral", "acid", "base" },
@@ -534,7 +527,7 @@ namespace MoreChemicalExpansions.core.chem
                 if (acid > alkali) container.ModifyTag(acidPart, state => state.Enable().SetInt(acid - processed), true);
                 else container.ModifyTag(basePart, state => state.Enable().SetInt(alkali - processed), true);
             });
-        
+
         private static readonly BaseRecipe lipobondAgentSedimentation = new BaseRecipe(1700,
             new[] { "lipobond_agent", "fat" },
             new[] { "fat", "lipobond_agent", "debris" },
@@ -606,7 +599,7 @@ namespace MoreChemicalExpansions.core.chem
                 int totalVolume = 0;
                 foreach (Liquid liquid in Liquid.Liquids)
                     totalVolume += container.modifiedState.GetTag(liquid.currentPart).GetInt();
-                
+
                 int floor = (int)(totalVolume * 0.007f);
                 int removed = (int)Math.Min(Math.Max(0, contaminant - floor), capacity);
                 capacity -= removed;
@@ -642,6 +635,6 @@ namespace MoreChemicalExpansions.core.chem
                     if (still != null) boiled[liquid.identifier] = evaporated;
                 }
                 if (boiled.Count > 0) VCECompat.AddVapour(still, boiled);
-            });
+            });*/
     }
 }

@@ -6,9 +6,7 @@
 // See LICENSE and NOTICE for the full terms. No license is granted to
 // Anthropic, PBC or any other Excluded Party. There is NO WARRANTY.
 using System;
-using System.Collections.Generic;
 using System.Reflection;
-using System.Reflection.Emit;
 using HarmonyLib;
 
 namespace MoreChemicalExpansions.core.chem
@@ -16,95 +14,84 @@ namespace MoreChemicalExpansions.core.chem
     [HarmonyPatch]
     public static class ChemRecipeMatch
     {
-        internal static bool Ready;
+        /** 原版刷新状态检查 */
+        private static readonly Func<GameItem, bool> Current = AccessTools.MethodDelegate<Func<GameItem, bool>>(AccessTools.Method(typeof(ChemicalHelper), "IsLiquidRefreshCurrent"));
+        /** 原版刷新记录 */
+        private static readonly Action<GameItem> Remember = AccessTools.MethodDelegate<Action<GameItem>>(AccessTools.Method(typeof(ChemicalHelper), "RememberLiquidRefresh"));
 
-        private const string Owner = "mod.more_chemical_expansions";
-
-        private static readonly MethodInfo Reaction = AccessTools.Method(typeof(ChemicalHelper), nameof(ChemicalHelper.HandleTemperatureReaction));
-        private static readonly MethodInfo Router = AccessTools.Method(typeof(ChemRecipeMatch), nameof(Transpiler));
-        private static readonly MethodInfo Filter = AccessTools.Method(typeof(ChemRecipeMatch), nameof(CheckPatch));
-
-        /** 自主调度 */
-        private static bool TryRun(GameItem container)
+        /** 配方匹配 */
+        private static bool Match(GameItem c, BaseRecipe recipe)
         {
-            if (!Ready) return false;
-
-            foreach (BaseRecipe recipe in ChemRecipe.recipes)
+            foreach (string key in recipe.keys)
             {
-                recipe.Execute(container);
+                if (c.ReadTagInt(key) <= 0)
+                    return false;
             }
-
             return true;
         }
 
-        [HarmonyTranspiler]
+        /** 接管容器反应 */
+        [HarmonyPrefix]
+        [HarmonyBefore("mod.chemext")]
         [HarmonyPatch(typeof(ChemicalHelper), nameof(ChemicalHelper.HandleTemperatureReaction))]
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+        private static bool Dispatch(GameItem __0, ref GameItem ___quietReactionContainer)
         {
-            List<CodeInstruction> code = new List<CodeInstruction>(instructions);
-            MethodInfo first = AccessTools.Method(typeof(ChemicalHelper), nameof(ChemicalHelper.HandleMicrobeHeat));
-            MethodInfo last = AccessTools.Method(typeof(ChemicalHelper), nameof(ChemicalHelper.HandleBoilingReaction));
+            if (ChemRecipe.recipes.Count == 0)
+                return true;
 
-            int start = code.FindIndex(c => c.Calls(first)) - 2;
-            int end = code.FindIndex(c => c.Calls(last)) + 2;
+            if (__0 == null || WaterHelper.IsEmpty(__0))
+                return false;
 
-            // 校验当前原版的 28 个反应调用
-            if (start < 0 || end != start + 1 + 28 * 3 || end + 1 >= code.Count ||
-                code[start].opcode != OpCodes.Ldc_I4_0 ||
-                code[end].opcode != OpCodes.Ldc_I4_0 ||
-                (code[end + 1].opcode != OpCodes.Ble_S &&
-                 code[end + 1].opcode != OpCodes.Ble))
+            int result = 0;
+
+            // 顺序匹配并执行
+            for (int i = 0; i < ChemRecipe.recipes.Count; i++)
             {
-                throw new InvalidOperationException(
-                    "MCE: unexpected reaction chain.");
+                BaseRecipe recipe = ChemRecipe.recipes[i];
+                if (Match(__0, recipe)) result += recipe.process(__0);
             }
 
-            for (int i = start + 1; i < end; i += 3)
+            // 原版刷新
+            if (result <= 0) return false;
+
+            if (Current(__0))
             {
-                if (code[i].opcode != OpCodes.Ldarg_0 ||
-                    code[i + 1].opcode != OpCodes.Call ||
-                    !(code[i + 1].operand is MethodInfo fn) ||
-                    fn.DeclaringType != typeof(ChemicalHelper) ||
-                    code[i + 2].opcode != OpCodes.Add)
-                {
-                    throw new InvalidOperationException(
-                        "MCE: modified reaction block.");
-                }
+                ___quietReactionContainer = __0;
             }
-
-            Label vanilla = generator.DefineLabel();
-            Label compare = generator.DefineLabel();
-
-            CodeInstruction entry =
-                new CodeInstruction(OpCodes.Ldarg_0);
-
-            entry.labels.AddRange(code[start].labels);
-
-            code[start].labels.Clear();
-            code[start].labels.Add(vanilla);
-
-            code[end].labels.Add(compare);
-
-            code.InsertRange(start, new[]
+            else
             {
-                entry,
-
-                new CodeInstruction(
-                    OpCodes.Call,
-                    AccessTools.Method(
-                        typeof(ChemRecipeMatch),
-                        nameof(TryRun))),
-
-                new CodeInstruction(OpCodes.Brfalse, vanilla),
-
-                new CodeInstruction(OpCodes.Ldc_I4_1),
-
-                new CodeInstruction(OpCodes.Br, compare)
-            });
-
-            return code;
+                ItemFeature feature = WaterFeatureHelper.GetWaterFeature(__0);
+                WaterFeatureHelper.OnLiquidChanged(__0, feature.IsExposed());
+                Remember(__0);
+            }
+            return false;
         }
 
-        // 在这里添加下一节的 CheckPatch
+        // ---- 原版剪枝 ----
+        private static readonly MethodInfo Reaction = AccessTools.Method(typeof(ChemicalHelper), nameof(ChemicalHelper.HandleTemperatureReaction));
+        private static readonly MethodInfo Router = AccessTools.Method(typeof(ChemRecipeMatch), nameof(Dispatch));
+        private static readonly MethodInfo Filter = AccessTools.Method(typeof(ChemRecipeMatch), nameof(CheckPatch));
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(ChemicalHelper), "IsReactionChainMethod")]
+        private static void CheckPatch(MethodBase __0, MethodBase __originalMethod, ref bool __result)
+        {
+            if (!__result) 
+                return;
+
+            bool reaction = __0 == Reaction;
+            if (!reaction && __0 != __originalMethod)
+                return;
+
+            Patches p = Harmony.GetPatchInfo(__0);
+            if (p == null || p.Prefixes.Count + p.Postfixes.Count + p.Transpilers.Count + p.Finalizers.Count + p.InnerPrefixes.Count + p.InnerPostfixes.Count != 1) 
+                return;
+            if (reaction ? p.Prefixes.Count != 1 : p.Postfixes.Count != 1)
+                return;
+
+            Patch patch = reaction ? p.Prefixes[0] : p.Postfixes[0];
+            if (patch.owner == "mod." + Utils.ModId && patch.PatchMethod == (reaction ? Router : Filter))
+                __result = false;
+        }
     }
 }

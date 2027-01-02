@@ -22,7 +22,7 @@ namespace MoreChemicalExpansions.core.machine
         }
         private void OnTick(GameItem item, GameInventory inventory, SlotMarker slot)
         {
-            if (hMachineSkipNight.IsActive)
+            if (ChemicalHelper.IsNightSimulationRunning)
                 return;
 
             preCheck();

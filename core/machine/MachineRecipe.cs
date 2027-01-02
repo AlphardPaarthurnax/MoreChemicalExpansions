@@ -308,6 +308,7 @@ namespace MoreChemicalExpansions.core.machine
             // 流体气体修改
             foreach ((string slot, int id, int amount) material in pMaterials)
             {
+                if (ItemRegistry.IsItem(material.id)) continue;
                 // 气体
                 if (Materials.IsGas(material.id))
                 {
@@ -326,6 +327,7 @@ namespace MoreChemicalExpansions.core.machine
             }
             foreach ((string slot, int id, int amount) outcome in pOutcomes)
             {
+                if (ItemRegistry.IsItem(outcome.id)) continue;
                 // 气体
                 if (Materials.IsGas(outcome.id))
                 {

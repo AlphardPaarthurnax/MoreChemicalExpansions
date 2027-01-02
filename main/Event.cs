@@ -6,9 +6,7 @@
 // See LICENSE and NOTICE for the full terms. No license is granted to
 // Anthropic, PBC or any other Excluded Party. There is NO WARRANTY.
 using MoreChemicalExpansions.core.machine;
-using MoreChemicalExpansions.main.gas;
 using MoreChemicalExpansions.main.items;
-using MoreChemicalExpansions.main.liquids;
 using MoreChemicalExpansions.main.recipes;
 
 namespace MoreChemicalExpansions.main
@@ -20,8 +18,6 @@ namespace MoreChemicalExpansions.main
         }
 
         public static void OnEnable() {
-            // Reg Gas
-            ABSGas.RegisterGases();
             // Reg Item
             ModHook.OnModItemDirectoryInit += ABSItems.RegisterItems;
             ModHook.OnModItemDirectoryInit += GasTanks.RegisterItems;
@@ -38,8 +34,6 @@ namespace MoreChemicalExpansions.main
         public static void OnModAssetsLoaded(LoadedMod mod)
         {
             RecipeMachine.RegisterAdvancedUITooltip();
-            // Reg Liquid
-            ABSLiquids.RegisterLiquids();
             
             ABSItems.PrepareSprites(mod);
             GasTanks.PrepareSprites(mod);
@@ -59,7 +53,7 @@ namespace MoreChemicalExpansions.main
 
         public static void OnChemRecipeRegister()
         {
-            ABSRecipes.RegisterRecipes();
+            //ABSRecipes.RegisterRecipes();
         }
     }
 }

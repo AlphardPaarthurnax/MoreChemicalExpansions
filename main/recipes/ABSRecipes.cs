@@ -11,6 +11,7 @@ namespace MoreChemicalExpansions.main.recipes
 {
     public class ABSRecipes
     {
+        /*
         internal static void RegisterRecipes()
         {
             ChemRecipe.Register(neutralizeClChemContam);
@@ -73,6 +74,6 @@ namespace MoreChemicalExpansions.main.recipes
                 container.ModifyTag(Liquid.GetCurrentPartFromId("base"), tag => tag.Enable().SetInt(baseUL - reactedUL * 2), skipValidate: true);
                 container.ModifyTag(Liquid.GetCurrentPartFromId("mce_metal_salt"), tag => tag.Enable().SetInt(msUL - reactedUL), skipValidate: true);
                 container.ModifyTag(Liquid.GetCurrentPartFromId("mce_metal_hydroxide"), tag => tag.Enable().SetInt(mhUL + reactedUL));
-            });
+            });*/
     }
 }

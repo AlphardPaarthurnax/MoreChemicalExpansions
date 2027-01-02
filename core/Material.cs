@@ -97,7 +97,7 @@ namespace MoreChemicalExpansions.core
         public static int MaxId => materials.Count * 3;
         public static bool Locked { get; private set; }
         
-        public static void Add(Material material) { 
+        internal static void Add(Material material) { 
             ids.Add(material.liquid.identifier, material.getLiquidId());
             ids.Add(material.solid.identifier, material.getSolidId());
             ids.Add(material.gas.tag, material.getGasId());

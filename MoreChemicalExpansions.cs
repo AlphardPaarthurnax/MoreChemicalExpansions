@@ -56,9 +56,8 @@ namespace MoreChemicalExpansions
         }
         private void TryRegisterMaterialIds()
         {
-            if (!itemDirectoriesReady || !modAssetsLoaded || ChemRecipeMatch.Ready) return;
+            if (!itemDirectoriesReady || !modAssetsLoaded) return;
 
-            // 注册所有材料
             if (!Materials.Locked)
             {
                 Event.OnMaterialsRegister();
@@ -68,10 +67,9 @@ namespace MoreChemicalExpansions
             ItemRegistry.Offset = Materials.MaxId + 1;
             ItemRegistry.RegisterAllItems();
 
-            ChemRecipe.RegisterVanillaRecipes();
+            //ChemRecipe.RegisterVanillaRecipes();
             Event.OnChemRecipeRegister();
 
-            ChemRecipeMatch.Ready = true;
             ModHook.OnLootTablesLoaded -= OnLootTablesLoaded;
         }
     }

@@ -56,7 +56,6 @@
     <Compile Include="core\items\VanillaItemLocalization.cs" />
     <Compile Include="core\machine\hMachineSaveHook.cs" />
     <Compile Include="core\machine\MachineRecipe.cs" />
-    <Compile Include="core\machine\hMachineSkipNight.cs" />
     <Compile Include="core\machine\RealTimeRecipeMachine.cs" />
     <Compile Include="core\machine\RecipeMachine.cs" />
     <Compile Include="core\Material.cs" />
@@ -72,10 +71,8 @@
     <Compile Include="core\ui\ToggleButton.cs" />
     <Compile Include="core\Utils.cs" />
     <Compile Include="main\Event.cs" />
-    <Compile Include="main\gas\ABSGas.cs" />
     <Compile Include="main\items\ABSItems.cs" />
     <Compile Include="main\items\GasTanks.cs" />
-    <Compile Include="main\liquids\ABSLiquids.cs" />
     <Compile Include="main\machines\PyrolyzingFurnace.cs" />
     <Compile Include="main\machines\recipes\PyrolyzingFurnaceRecipes.cs" />
     <Compile Include="main\machines\SortingMachine.cs" />
